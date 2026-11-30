@@ -81,6 +81,31 @@ Foglio Google ──CSV──▶ orario          (Android, Wear OS, Mac, web)
 3. **Ogni app** salva una copia dei dati, quindi si apre subito e funziona anche senza rete. Le modifiche fatte
    offline partono appena torna la connessione.
 
+### Il foglio d'esempio
+
+Non serve costruire il foglio da zero: apri il **[foglio d'esempio](https://docs.google.com/spreadsheets/d/1EmF0QKCuLfUHSTLzW6YuoF_bq_Yp4RKOuCyup4nt59c/copy)** e Google ti propone di farne una
+copia nel tuo Drive. Ha un orario inventato, le schede "Supplenze" e "Pausa" con una riga d'esempio e una scheda
+"Istruzioni". Lo stesso orario è anche in [`docs/foglio-esempio.csv`](docs/foglio-esempio.csv).
+
+La scheda "Orario" ha due blocchi, separati da almeno una riga vuota. Nel primo c'è una riga per giorno e una
+colonna per ora:
+
+| Giorno | 1ª ora | 2ª ora | 3ª ora | 4ª ora | 5ª ora |
+|---|---|---|---|---|---|
+| Lunedì | 1A \| Aula 12 | 1A \| Aula 12 | | 3C \| Lab 1 \| Rossi | 2B \| Aula 7 |
+| Martedì | | 2B \| Aula 7 | 4A \| Lab 2 \| Bianchi | 4A \| Lab 2 \| Bianchi | 1A \| Palestra |
+
+- **Ogni cella** è `Classe | Aula | Docente in compresenza`, separati da una barra verticale. Aula e docente sono
+  facoltativi: `1A`, `1A | Aula 12` e `3C | Lab 1 | Rossi` vanno tutti bene.
+- **Un'ora libera** è una cella vuota.
+
+Nel secondo blocco c'è una riga per giorno con gli orari: `Ore totali`, `Inizio` (es. `8:00`), `Durata intervallo`
+e `Intervallo dopo ora`, `Durata pranzo` e `Ora pranzo` (`0` se non c'è) e infine `Durata 1ª ora`, `Durata 2ª ora`
+e così via, in minuti. Le colonne si riconoscono dal nome, quindi l'ordine non conta.
+
+Per collegarlo alle app: *File → Condividi → Pubblica sul web*, formato CSV, e il link va in
+`android/gradle.properties` e `macos/Orario/Config.swift`.
+
 ### Compilare le app
 
 | App | Requisiti | Istruzioni |
@@ -112,7 +137,7 @@ schermata Home come una app (PWA).
 
 ### Configurare la versione web
 
-1. **Prepara il foglio Google** con la struttura dell'orario.
+1. **Prepara il foglio Google** partendo dal [foglio d'esempio](https://docs.google.com/spreadsheets/d/1EmF0QKCuLfUHSTLzW6YuoF_bq_Yp4RKOuCyup4nt59c/copy) (vedi [sopra](#il-foglio-desempio)).
 2. **Pubblicalo in CSV:** *File → Condividi → Pubblica sul web*, intero documento, formato **Valori separati da virgole (.csv)**.
 3. **Collega la pagina:** in `index.html` e `android.html` sostituisci la costante `SHEET_URL` con il link del CSV.
 4. **Modifica rapida** (facoltativo): metti nel pulsante "Modifica" (o nel FAB su telefono) il link normale del foglio.
@@ -158,6 +183,11 @@ Don't want to install anything? There's also a [web version](#-theres-a-web-vers
 The timetable lives in a Google Sheet published as CSV. Substitutions and the pause live in two tabs of the same
 sheet ("Supplenze" and "Pausa"), read and written by a small Apps Script (see [`apps-script/README.md`](apps-script/README.md)).
 Every app keeps a local copy, so it opens instantly and works offline.
+
+To get started, make a copy of the **[example sheet](https://docs.google.com/spreadsheets/d/1EmF0QKCuLfUHSTLzW6YuoF_bq_Yp4RKOuCyup4nt59c/copy)**: a made-up timetable with an "Istruzioni" tab that
+explains how to fill it in. Each cell is `Class | Room | Co-teacher` (room and co-teacher are optional, an empty
+cell is a free hour); a second block, after an empty row, holds start time, break, lunch and the length of each hour.
+The same timetable is in [`docs/foglio-esempio.csv`](docs/foglio-esempio.csv).
 
 Build instructions: [`android/README.md`](android/README.md) (Android 15+, Wear OS 5+) and [`macos/README.md`](macos/README.md) (macOS 26+).
 

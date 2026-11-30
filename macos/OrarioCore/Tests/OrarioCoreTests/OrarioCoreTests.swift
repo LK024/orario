@@ -134,3 +134,23 @@ private let tuesday = LocalDate(year: 2026, month: 11, day: 24)
     let period = try RemotePause.parse(Data(#"{"pause":{"from":"2026-12-23","to":"2027-01-06"}}"#.utf8))
     #expect(period == .period(PausePeriod(from: LocalDate(year: 2026, month: 12, day: 23), to: LocalDate(year: 2027, month: 1, day: 6))))
 }
+
+// MARK: - Foglio d'esempio del README
+
+/// docs/foglio-esempio.csv è l'esempio linkato nel README: deve restare leggibile dalle app.
+@Test func exampleSheetParses() throws {
+    let url = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .appendingPathComponent("../../../../docs/foglio-esempio.csv")
+        .standardized
+    let schedule = try ScheduleParser.parse(String(contentsOf: url, encoding: .utf8))
+    #expect(schedule.days.map(\.name) == ["Lunedì", "Martedì", "Mercoledì", "Giovedì", "Venerdì"])
+    #expect(schedule.days[0].lessons[3] == Lesson(title: "3C", room: "Lab 1", teacher: "Rossi"))
+    #expect(schedule.days[0].lessons[2] == nil)
+    let friday = schedule.days[4]
+    #expect(friday.config.totalHours == 8)
+    #expect(friday.config.start == 8 * 60)
+    #expect(friday.config.lunchAfter == 6 && friday.config.lunchDuration == 40)
+    // 8:00 + ore, intervallo di 15 minuti dopo la 3ª e pranzo di 40 dopo la 6ª: si finisce alle 15:45
+    #expect(friday.timeline().last?.end == 15 * 60 + 45)
+}

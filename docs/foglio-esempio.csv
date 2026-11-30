@@ -1,0 +1,14 @@
+Giorno,1ª ora,2ª ora,3ª ora,4ª ora,5ª ora,6ª ora,7ª ora,8ª ora,,,,,,
+Lunedì,1A | Aula 12,1A | Aula 12,,3C | Lab 1 | Rossi,2B | Aula 7,,,,,,,,,
+Martedì,,2B | Aula 7,4A | Lab 2 | Bianchi,4A | Lab 2 | Bianchi,1A | Palestra,,,,,,,,,
+Mercoledì,3C | Lab 1 | Rossi,5B | Aula 3,5B | Aula 3,,,2B | Aula 7,,,,,,,,
+Giovedì,,,1A | Aula 12,3C | Aula 9,4A | Lab 2,5B | Aula 3,,,,,,,,
+Venerdì,2B | Aula 7,5B | Lab 1 | Verdi,,3C | Aula 9,1A | Aula 12,,4A | Lab 2 | Bianchi,5B | Aula 3,,,,,,
+,,,,,,,,,,,,,,
+,,,,,,,,,,,,,,
+Giorno,Ore totali,Inizio,Durata intervallo,Intervallo dopo ora,Durata pranzo,Ora pranzo,Durata 1ª ora,Durata 2ª ora,Durata 3ª ora,Durata 4ª ora,Durata 5ª ora,Durata 6ª ora,Durata 7ª ora,Durata 8ª ora
+Lunedì,6,8:00,15,3,0,0,60,60,60,50,50,50,,
+Martedì,6,8:00,15,3,0,0,60,60,60,50,50,50,,
+Mercoledì,6,8:00,15,3,0,0,60,60,60,50,50,50,,
+Giovedì,6,8:00,15,3,0,0,60,60,60,50,50,50,,
+Venerdì,8,8:00,15,3,40,6,60,50,50,50,50,50,50,50
