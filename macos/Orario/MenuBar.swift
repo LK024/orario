@@ -106,6 +106,17 @@ struct MenuBarContent: View {
                     if let room = lesson.room {
                         Text(room).font(.caption).foregroundStyle(.secondary)
                     }
+                    // Compresenza: se il nome è lungo si accorcia lei, classe e aula restano intere
+                    // HStack e non Label: lo spazio standard fra icona e testo qui stacca troppo
+                    if let teacher = lesson.teacher {
+                        HStack(spacing: 3) {
+                            Image(systemName: "person")
+                            Text(teacher).lineLimit(1)
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                        .layoutPriority(-1)
+                    }
                 } else {
                     Text("Libera").foregroundStyle(.tertiary)
                 }
