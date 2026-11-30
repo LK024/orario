@@ -36,11 +36,13 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 
 ## ⌚ Wear OS
 
-<p align="center">
-  <img src="docs/screenshots/wear-quadrante.png" alt="Wear OS: Live Update sul quadrante" width="30%">
-  <img src="docs/screenshots/wear-tile.png" alt="Wear OS: Tile della giornata" width="30%">
-  <img src="docs/screenshots/wear-app.png" alt="Wear OS: app" width="30%">
-</p>
+<table align="center">
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/wear-quadrante.png" alt="Wear OS: Live Update sul quadrante"><br><sub>Il Live Update del telefono sul quadrante</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/wear-tile.png" alt="Wear OS: Tile della giornata"><br><sub>Il Tile della giornata</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/wear-app.png" alt="Wear OS: app"><br><sub>L'app, con la pagina di oggi</sub></td>
+  </tr>
+</table>
 
 - **Tile:** la giornata a colpo d'occhio, con la lezione in corso in grande e le prossime sotto. Nell'ultima ora
   prima di una lezione conta i minuti, e in fondo dice a che ora finisci (*Fine · 14:10*).
