@@ -45,7 +45,7 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 </table>
 
 - **Tile:** la giornata a colpo d'occhio, con la lezione in corso in grande e le prossime sotto. Nell'ultima ora
-  prima di una lezione conta i minuti, e in fondo dice a che ora finisci (*Fine · 14:10*).
+  prima di una lezione conta i minuti, e in fondo dice a che ora finisci (*Fine · 13:20*).
 - **App:** una pagina per giorno, con la lezione in corso e il tempo che manca alla fine.
 - **Complicazione:** la lezione in corso o la prossima direttamente sul quadrante.
 - **Live Update:** quello del telefono compare anche sull'orologio.
