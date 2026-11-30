@@ -1,81 +1,167 @@
-# Orario Lezioni Web App 📅
+# Orario 📅
 
-Un'applicazione web leggera, reattiva e completamente personalizzabile per gestire e visualizzare l'orario scolastico o universitario.
-Progettata con un'architettura **Dual-UI**: un'interfaccia dedicata per schermi Desktop (con switch in tempo reale tra stile **Windows 11 Fluent** e **macOS Vibrancy**) e una ottimizzata per Mobile (stile **Android Material You**).
+L'orario delle lezioni sempre a portata di mano: sul **telefono Android**, sull'**orologio Wear OS** e sul **Mac**.
+Tre app native che leggono lo stesso foglio Google, mostrano la lezione in corso e quella dopo, e tengono
+sincronizzate supplenze e pause su tutti i dispositivi.
 
-<img width="1182" height="2560" alt="image" src="https://github.com/user-attachments/assets/448a2166-2713-46ec-8173-267425bd07ff" />
-<img width="1920" height="1080" alt="image" src="https://github.com/user-attachments/assets/775485f9-cf0b-415c-9539-b428c9a3c973" />
-<img width="2560" height="1663" alt="image" src="https://raw.githubusercontent.com/LK024/orario/refs/heads/main/photo_2026-03-14%2009.56.47.jpeg" />
+Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione-web) che si apre dal browser, da computer o telefono.
 
-## ✨ Caratteristiche Principali
+*English version [below](#orario--english).*
 
-* ☁️ **Sincronizzazione Cloud (Google Sheets):** I dati dell'orario non sono hardcoded. L'app scarica l'orario dinamicamente da un file CSV generato tramite un foglio Google. Modifichi il foglio, e l'app si aggiorna.
-* 🖥️ **Doppio Stile OS (Desktop):** Scegli il tuo ambiente preferito! Alterna con un clic tra le geometrie pulite di *Windows 11* e le trasparenze effetto vetro satinato ("Vibrancy") di *macOS*.
-* 🎨 **Tema Dinamico (Material You / Monet):** Scegli il tuo colore preferito tramite il color picker integrato e l'intera interfaccia (sfondi, pulsanti, accenti, badge, Focus Ring) ricalcolerà dinamicamente la propria palette colori.
-* 🌓 **Modalità Chiara / Scura:** Supporto nativo per il tema di sistema (Auto) o forzatura manuale della modalità chiara o scura, con colori ricalibrati per l'accessibilità.
-* ⏳ **Evidenziazione in Tempo Reale:** L'app calcola l'ora esatta e i minuti correnti, evidenziando automaticamente la lezione o l'intervallo attualmente in corso.
-* 📱 **PWA Ready:** L'app è dotata di un `manifest.json` e può essere installata come una vera e propria applicazione nativa sulla schermata Home del telefono (Aggiungi a schermata Home).
-* 📶 **Supporto Offline:** Una volta scaricato l'orario, i dati vengono salvati nel `localStorage` del browser. L'app funzionerà perfettamente anche senza connessione internet.
-* 🔄 **Doppia Vista (Mobile):** Su smartphone è possibile alternare tra una vista "Giornaliera" (con orari precisi e slot larghi) e un "Recap Settimanale" a griglia compatta.
+## 📱 Android
 
-## 📐 Struttura del Progetto
+<p align="center">
+  <img src="docs/screenshots/android-giorno.png" alt="Android: vista del giorno" width="32%">
+  &nbsp;
+  <img src="docs/screenshots/android-settimana.png" alt="Android: recap settimanale" width="32%">
+</p>
+<p align="center">
+  <img src="docs/screenshots/android-live-update.png" alt="Android: Live Update della giornata" width="50%">
+</p>
 
-Il progetto utilizza un redirect intelligente per servire l'interfaccia migliore in base al dispositivo:
+- **Vista del giorno:** la lezione in corso è evidenziata con una barra di avanzamento e i minuti che mancano;
+  aula e compresenza sono subito visibili. Si passa da un giorno all'altro con lo swipe.
+- **Recap settimanale:** tutta la settimana in una griglia; tocca una casella per aprire quel giorno.
+- **Scorri le settimane:** uno swipe sulla riga dei giorni porta alla settimana prima o dopo, il tasto *Oggi*
+  riporta a quella corrente. Comodo per vedere in anticipo le supplenze già programmate.
+- **Supplenze e ore libere:** tieni premuto su un'ora per segnare una supplenza o liberarla solo per quel giorno.
+  La lezione dell'orario normale resta visibile, barrata.
+- **Live Update (Android 16+):** la lezione in corso nella barra di stato, come un'attività in corso, e aprendola
+  l'elenco della giornata. Compare con la prima lezione e sparisce dopo l'ultima.
+- **Promemoria:** prima dell'inizio delle lezioni, dopo la pausa pranzo e promemoria personali sulle singole ore.
+- **Pausa:** per ferie e festività niente promemoria né Live Update; la pausa vale anche sul Mac.
+- **Tema:** chiaro, scuro o di sistema, con i colori di sistema (Material You) o un colore a scelta.
+- **Consuma pochissimo:** nessun servizio sempre attivo. L'app si sveglia solo quando deve mostrare qualcosa e
+  si aggiorna all'apertura e ogni 6 ore; funziona anche offline.
 
-* `index.html`: La versione **Desktop**. Utilizza un layout a griglia espansa. Permette di selezionare l'estetica preferita tra *Microsoft Fluent Design* (icone sottili, bordi netti) e lo stile *macOS* (sfocature, ombre morbide, tipografia San Francisco). Include un redirect automatico se rileva uno User Agent mobile.
-* `android.html`: La versione **Mobile**. Dispone di navigation tab, recap orizzontale scrollabile, bottoni fluttuanti (FAB) e icone con stile *Google Material Symbols* (piene e arrotondate).
+## ⌚ Wear OS
 
-## 🚀 Come Configurare l'App
+<p align="center">
+  <img src="docs/screenshots/wear-quadrante.png" alt="Wear OS: Live Update sul quadrante" width="30%">
+  <img src="docs/screenshots/wear-tile.png" alt="Wear OS: Tile della giornata" width="30%">
+  <img src="docs/screenshots/wear-app.png" alt="Wear OS: app" width="30%">
+</p>
 
-1. **Prepara il tuo Google Sheet:** Crea un foglio Google con la struttura dell'orario.
-2. **Pubblica in CSV:** Vai su *File > Condividi > Pubblica sul web*. Scegli l'intero documento e come formato seleziona **Valori separati da virgole (.csv)**.
-3. **Collega l'App:** Copia il link generato da Google. Apri i file `index.html` e `android.html`, cerca la costante `SHEET_URL` e sostituisci la stringa `"INSERISCI_QUI_IL_LINK_DEL_CSV_PUBBLICATO"` con il tuo link.
-4. **Modifica Rapida:** (Opzionale) Sostituisci il link del bottone "Modifica" (o del FAB su mobile) con l'URL standard del tuo foglio Google per aprirlo comodamente in modalità modifica.
-5. **Orari di inizio e intervallo:** (Opzionale) Nel blocco degli orari puoi aggiungere le colonne `Inizio` (es. `8:20`), `Durata intervallo` (minuti) e `Intervallo dopo ora` (es. `3`). Le colonne di quel blocco vengono riconosciute dal nome, quindi l'ordine non conta; se mancano o sono vuote si usano 8:20, 20 minuti e la 3ª ora.
+- **Tile:** la giornata a colpo d'occhio, con la lezione in corso in grande e le prossime sotto. Nell'ultima ora
+  prima di una lezione conta i minuti, e in fondo dice a che ora finisci (*Fine · 14:10*).
+- **App:** una pagina per giorno, con la lezione in corso e il tempo che manca alla fine.
+- **Complicazione:** la lezione in corso o la prossima direttamente sul quadrante.
+- **Live Update:** quello del telefono compare anche sull'orologio.
 
-## 🛠️ Stack Tecnologico
+## 💻 macOS
 
-* **HTML5** e **CSS3** (CSS Grid, Flexbox, CSS Variables per il theming).
-* **Vanilla JavaScript (ES6)** (Fetch API, LocalStorage, Manipolazione DOM, Regex).
-* **Google Fonts** (Roboto, Material Symbols Rounded).
-* **Nessun framework esterno:** Solo codice puro per la massima leggerezza e velocità.
+<img src="docs/screenshots/mac-settimana.png" alt="macOS: la settimana in una griglia" width="100%">
+<p align="center">
+  <img src="docs/screenshots/mac-barra-dei-menu.png" alt="macOS: la giornata nella barra dei menu" width="45%">
+</p>
+
+- **Settimana in una griglia:** giorni in righe e ore in colonne, con intervallo e pranzo. Ora in corso evidenziata.
+- **Scorri le settimane come in Calendario:** pulsanti ‹ *Oggi* › oppure ⌘←, ⌘→ e ⌘T.
+- **Supplenze:** clic destro su un'ora per segnare una supplenza, liberarla solo quel giorno o ripristinarla.
+- **Barra dei menu:** la lezione in corso o la prossima; cliccando si apre la giornata, compresenze incluse.
+  Come il Live Update, l'icona c'è solo dalla prima all'ultima lezione e non compare nei giorni in pausa.
+- **Pausa:** si imposta anche dalle Impostazioni del Mac e arriva al telefono.
+- **Leggera:** si sveglia solo ai cambi d'ora e si aggiorna all'apertura e ogni 6 ore.
+
+## ☁️ Come funziona
+
+```
+Foglio Google ──CSV──▶ orario          (Android, Wear OS, Mac, web)
+      │
+      └── Apps Script ──▶ supplenze e pausa, in lettura e scrittura (Android, Mac)
+```
+
+1. **L'orario** sta in un foglio Google pubblicato come CSV: classe, aula e docente in compresenza per ogni ora,
+   più un blocco con durata delle ore, intervallo e pranzo di ogni giorno. Modifichi il foglio e le app si aggiornano.
+2. **Supplenze e pausa** stanno in due schede dello stesso foglio, "Supplenze" e "Pausa", gestite da un piccolo
+   Apps Script. Le supplenze restano come storico dell'anno e si possono scrivere anche a mano.
+   Installazione in [`apps-script/README.md`](apps-script/README.md).
+3. **Ogni app** salva una copia dei dati, quindi si apre subito e funziona anche senza rete. Le modifiche fatte
+   offline partono appena torna la connessione.
+
+### Compilare le app
+
+| App | Requisiti | Istruzioni |
+|---|---|---|
+| Android e Wear OS | Android 15+ (Wear OS 5+), Android Studio | [`android/README.md`](android/README.md) |
+| macOS | macOS 26+, Xcode | [`macos/README.md`](macos/README.md) |
+
+I link del foglio stanno in `android/gradle.properties` e `macos/Orario/Config.swift`. Indirizzo e chiave dello
+script non sono nella repo: vanno in `android/local.properties` e `macos/Orario/Secrets.plist`.
 
 ---
 
-# Class Schedule Web App 📅
+## 🌐 C'è anche la versione web
 
-A lightweight, responsive, and fully customizable web application to manage and view school or university schedules.
-Designed with a **Dual-UI** architecture: a dedicated interface for Desktop screens (with a real-time toggle between **Windows 11 Fluent** and **macOS Vibrancy** styles) and one optimized for Mobile (**Android Material You** style).
+Non vuoi installare nulla? L'orario si apre anche dal browser, da computer o telefono, e si può aggiungere alla
+schermata Home come una app (PWA).
 
-## ✨ Key Features
+<img width="1182" height="2560" alt="Versione web su telefono" src="https://github.com/user-attachments/assets/448a2166-2713-46ec-8173-267425bd07ff" />
+<img width="1920" height="1080" alt="Versione web su computer" src="https://github.com/user-attachments/assets/775485f9-cf0b-415c-9539-b428c9a3c973" />
+<img width="2560" height="1663" alt="Versione web, stile macOS" src="https://raw.githubusercontent.com/LK024/orario/refs/heads/main/photo_2026-03-14%2009.56.47.jpeg" />
 
-* ☁️ **Cloud Sync (Google Sheets):** Timetable data is not hardcoded. The app fetches the schedule dynamically from a CSV file generated via a Google Sheet. Edit the sheet, and the app updates.
-* 🖥️ **Dual OS Style (Desktop):** Choose your preferred environment! Toggle effortlessly between the clean geometry of *Windows 11* and the frosted glass ("Vibrancy") transparencies of *macOS*.
-* 🎨 **Dynamic Theming (Material You / Monet):** Choose your favorite color via the built-in color picker, and the entire interface (backgrounds, buttons, accents, badges, Focus Rings) will dynamically recalculate its color palette.
-* 🌓 **Light / Dark Mode:** Native support for the system theme (Auto) or manual toggle for light/dark mode, with colors automatically recalibrated for accessibility.
-* ⏳ **Real-Time Highlighting:** The app calculates the exact current time and automatically highlights the ongoing lesson or break slot.
-* 📱 **PWA Ready:** Equipped with a `manifest.json`, the app can be installed as a native-like application on your smartphone's Home screen (Add to Home Screen).
-* 📶 **Offline Support:** Once the schedule is downloaded, the data is saved in the browser's `localStorage`. The app will work perfectly even without an internet connection.
-* 🔄 **Dual View (Mobile):** On smartphones, you can easily toggle between a "Daily" view (with precise times and large slots) and a compact "Weekly Recap" grid.
+- **Due interfacce:** `index.html` per computer, con stile *Windows 11 Fluent* o *macOS* a scelta, e `android.html`
+  per telefono in stile *Material You*. Dal telefono si viene portati da soli a quella giusta.
+- **Tema dinamico:** scegli un colore e l'interfaccia ricalcola tutta la palette; modalità chiara, scura o automatica.
+- **Lezione in corso evidenziata** in tempo reale.
+- **Offline:** l'orario resta salvato nel browser (`localStorage`).
+- **Vista giornaliera e recap settimanale** su telefono.
+- **Nessun framework:** HTML, CSS e JavaScript puro.
 
-## 📐 Project Structure
+### Configurare la versione web
 
-The project uses a smart redirect to serve the best UI based on the user's device:
+1. **Prepara il foglio Google** con la struttura dell'orario.
+2. **Pubblicalo in CSV:** *File → Condividi → Pubblica sul web*, intero documento, formato **Valori separati da virgole (.csv)**.
+3. **Collega la pagina:** in `index.html` e `android.html` sostituisci la costante `SHEET_URL` con il link del CSV.
+4. **Modifica rapida** (facoltativo): metti nel pulsante "Modifica" (o nel FAB su telefono) il link normale del foglio.
+5. **Inizio e intervallo** (facoltativo): nel blocco degli orari puoi aggiungere le colonne `Inizio` (es. `8:20`),
+   `Durata intervallo` (minuti) e `Intervallo dopo ora` (es. `3`). Si riconoscono dal nome, quindi l'ordine non conta;
+   se mancano si usano 8:20, 20 minuti e la 3ª ora. Valgono anche per le app native.
 
-* `index.html`: The **Desktop** version. It features an expanded grid layout and allows you to select your preferred aesthetic between *Microsoft Fluent Design* (thin icons, sharp borders) and *macOS* style (blurs, soft shadows, San Francisco typography). Includes an automatic redirect if a mobile User Agent is detected.
-* `android.html`: The **Mobile** version. Features navigation tabs, a scrollable horizontal recap, Floating Action Buttons (FAB), and icons styled after *Google Material Symbols* (filled and rounded).
+---
 
-## 🚀 How to Configure
+# Orario 📅 (English)
 
-1. **Prepare your Google Sheet:** Create a Google Sheet containing your schedule structure.
-2. **Publish as CSV:** Go to *File > Share > Publish to web*. Choose the entire document and select **Comma-separated values (.csv)** as the format.
-3. **Link the App:** Copy the generated Google link. Open both `index.html` and `android.html`, locate the `SHEET_URL` constant, and replace the `"INSERISCI_QUI_IL_LINK_DEL_CSV_PUBBLICATO"` string with your link.
-4. **Quick Edit:** (Optional) Replace the link of the "Edit" button (or the FAB on mobile) with the standard URL of your Google Sheet to easily open the editor.
-5. **Start time and break:** (Optional) In the timetable block you can add the columns `Inizio` (e.g. `8:20`), `Durata intervallo` (minutes) and `Intervallo dopo ora` (e.g. `3`). Columns in that block are matched by name, so their order doesn't matter; if missing or empty, 8:20, 20 minutes and the 3rd hour are used.
+Your class timetable on your **Android phone**, **Wear OS watch** and **Mac**: three native apps that read the
+same Google Sheet, show the current and next lesson, and keep substitutions and pauses in sync across devices.
+Don't want to install anything? There's also a [web version](#-theres-a-web-version-too) that runs in the browser.
 
-## 🛠️ Tech Stack
+## 📱 Android
 
-* **HTML5** and **CSS3** (CSS Grid, Flexbox, CSS Variables for theming).
-* **Vanilla JavaScript (ES6)** (Fetch API, LocalStorage, DOM Manipulation, Regex).
-* **Google Fonts** (Roboto, Material Symbols Rounded).
-* **No External Frameworks:** Pure, dependency-free code for maximum lightness and speed.
+- **Day view** with the current lesson highlighted, a progress bar and the minutes left; room and co-teacher at a glance.
+- **Weekly recap** grid; tap a cell to open that day.
+- **Browse weeks** by swiping the row of days; *Today* brings you back.
+- **Substitutions and free hours** for a single day (long press on an hour), with the regular lesson struck through.
+- **Live Update (Android 16+)**: the current lesson in the status bar and the day's list, from the first to the last lesson.
+- **Reminders** before lessons start, after lunch, and custom ones on single hours.
+- **Pause** for holidays: no reminders or Live Update, shared with the Mac.
+- **Light, dark or system theme**, with Material You or a color of your choice.
+- **Battery friendly**: no always-on service; it wakes up only when it has something to show, refreshes on launch and every 6 hours, and works offline.
+
+## ⌚ Wear OS
+
+- **Tile** with the day at a glance; counts down in the last hour before a lesson and tells you when the day ends.
+- **App** with one page per day, **complication** for the watch face, and the phone's **Live Update** on the watch.
+
+## 💻 macOS
+
+- **Weekly grid** with breaks and lunch, current hour highlighted.
+- **Browse weeks like Calendar**: ‹ *Today* › buttons or ⌘←, ⌘→, ⌘T.
+- **Substitutions** from the right-click menu.
+- **Menu bar** with the current or next lesson and the day's list, co-teachers included. The icon is there only from the first to the last lesson, and not on paused days.
+- **Pause** can be set from the Mac too.
+
+## ☁️ How it works
+
+The timetable lives in a Google Sheet published as CSV. Substitutions and the pause live in two tabs of the same
+sheet ("Supplenze" and "Pausa"), read and written by a small Apps Script (see [`apps-script/README.md`](apps-script/README.md)).
+Every app keeps a local copy, so it opens instantly and works offline.
+
+Build instructions: [`android/README.md`](android/README.md) (Android 15+, Wear OS 5+) and [`macos/README.md`](macos/README.md) (macOS 26+).
+
+## 🌐 There's a web version too
+
+Don't want to install anything? The timetable also works in the browser on desktop and phone, and can be added to
+the Home screen as a PWA: `index.html` for desktop (*Windows 11 Fluent* or *macOS* style) and `android.html` for
+phones (*Material You*), with dynamic theming, live highlighting and offline support. To set it up, publish the
+sheet as CSV (*File → Share → Publish to web*) and put the link in the `SHEET_URL` constant of both files.
