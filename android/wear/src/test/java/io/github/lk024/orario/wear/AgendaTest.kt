@@ -129,4 +129,29 @@ class AgendaTest {
         assertTrue("2026-10-22T13:30" in changes)
         assertTrue("2026-10-22T18:00" in changes)
     }
+
+    // Pausa da giovedì a venerdì: si riprende il giovedì dopo
+    private val pause = thursday..thursday.plusDays(1)
+
+    @Test
+    fun pausedDaysAreSkippedByTheComplication() {
+        val status = schedule.statusAt(at(thursday, 9, 45), emptyMap(), pause) as Status.Next
+        assertEquals(thursday.plusWeeks(1), status.date)
+        assertEquals("1E", status.lesson.title)
+    }
+
+    @Test
+    fun tileSaysInPauseUntilTheEveningBeforeResuming() {
+        val rest = schedule.tileState(at(thursday, 9, 45), emptyMap(), pause) as TileState.Rest
+        assertEquals("In pausa", rest.headline)
+        // Oltre la settimana si legge anche il giorno del mese
+        assertEquals("Gio 29 alle 9:20 · 1E", rest.nextLabel)
+        val evening = schedule.tileState(at(thursday.plusDays(6), 18, 0), emptyMap(), pause) as TileState.Lessons
+        assertEquals(thursday.plusWeeks(1), evening.agenda.date)
+    }
+
+    @Test
+    fun pausedDayHasNoChanges() {
+        assertTrue(schedule.changesToday(at(thursday, 7, 0), emptyMap(), pause).isEmpty())
+    }
 }

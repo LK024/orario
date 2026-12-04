@@ -36,17 +36,18 @@ class ScheduleTileService : TileService() {
 
             val schedule = app.scheduleRepository.schedule.value
             val overrides = app.overridesRepository.overrides.value
+            val pause = app.pauseRepository.pause.value
             val open = launchAction(ComponentName(this@ScheduleTileService, MainActivity::class.java))
             val now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
 
             // Una schermata già pronta per ogni cambio: il Tile passa da sola all'ora successiva
-            val moments = listOf(now) + (schedule?.tileChanges(now, overrides) ?: emptyList())
+            val moments = listOf(now) + (schedule?.tileChanges(now, overrides, pause) ?: emptyList())
             val timeline = TimelineBuilders.Timeline.Builder()
             moments.forEachIndexed { index, start ->
                 val validity = TimelineBuilders.TimeInterval.Builder().setStartMillis(start.toMillis())
                 moments.getOrNull(index + 1)?.let { validity.setEndMillis(it.toMillis()) }
                 val root = materialScope(this@ScheduleTileService, requestParams.deviceConfiguration) {
-                    val state = schedule?.tileState(start, overrides)
+                    val state = schedule?.tileState(start, overrides, pause)
                     TileLayout(this, requestParams.deviceConfiguration.screenHeightDp, open).render(state, start)
                 }
                 timeline.addTimelineEntry(
