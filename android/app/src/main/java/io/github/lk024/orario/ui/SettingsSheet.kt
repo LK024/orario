@@ -20,6 +20,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.NotificationsPaused
@@ -43,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -57,6 +60,7 @@ import io.github.lk024.orario.data.Settings
 import io.github.lk024.orario.data.normalized
 import io.github.lk024.orario.data.ThemeMode
 import io.github.lk024.orario.ui.theme.SeedColors
+import io.github.lk024.orario.data.Pause
 import java.time.LocalDate
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -79,13 +83,18 @@ fun SettingsSheet(
     onOpenNotificationSettings: () -> Unit,
     onBlockRemindersChange: (Boolean, Int) -> Unit,
     onLunchRemindersChange: (Boolean, Int) -> Unit,
-    onPauseChange: (LocalDate?, LocalDate?) -> Unit,
+    onAddPause: (LocalDate, LocalDate, String?) -> Unit,
+    onRemovePause: (Pause) -> Unit,
+    onEditPause: (Pause, LocalDate, LocalDate, String?) -> Unit,
+    onSchoolYearChange: (LocalDate?, LocalDate?) -> Unit,
     liveUpdatesAllowed: Boolean,
     onLiveDayChange: (Boolean) -> Unit,
     onOpenLiveUpdateSettings: () -> Unit,
     onRemoveManualReminder: (ManualReminder) -> Unit,
 ) {
     var showPause by rememberSaveable { mutableStateOf(false) }
+    var showSchoolYear by rememberSaveable { mutableStateOf(false) }
+    var editingPause by remember { mutableStateOf<Pause?>(null) }
     val listColors = ListItemDefaults.colors(containerColor = Color.Transparent)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
@@ -183,21 +192,40 @@ fun SettingsSheet(
                     .toggleable(value = settings.liveDay, role = Role.Switch, onValueChange = onLiveDayChange)
                     .padding(horizontal = 8.dp),
             )
-            val pausedUntil = settings.pauseTo?.takeIf { it >= today }
+            // Nei giorni in pausa e fuori dall'anno scolastico niente promemoria né Live Update, su tutte le app
+            Text(
+                "Pause",
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 24.dp, top = 12.dp, bottom = 4.dp),
+            )
+            val year = settings.pauses.schoolYear
             ListItem(
-                headlineContent = {
-                    Text(if (pausedUntil != null) "In pausa fino al ${pausedUntil.format(DayMonthFormatter)}" else "Metti in pausa")
-                },
+                headlineContent = { Text("Anno scolastico") },
                 supportingContent = {
                     Text(
-                        if (pausedUntil != null) "Dal ${settings.pauseFrom?.format(DayMonthFormatter)}: nessun promemoria, neanche quelli personali. Vale anche sul Mac"
-                        else "Per festività, ferie o permessi. Vale anche sul Mac"
+                        if (year != null) "Lezioni dal ${year.first.format(DayMonthFormatter)} al ${year.last.format(DayMonthFormatter)}: prima e dopo, vacanze"
+                        else "Imposta inizio e fine delle lezioni: fuori da queste date è tutto in pausa"
                     )
                 },
-                leadingContent = { Icon(Icons.Rounded.NotificationsPaused, contentDescription = null) },
-                trailingContent = {
-                    if (pausedUntil != null) TextButton(onClick = { onPauseChange(null, null) }) { Text("Riprendi") }
-                },
+                leadingContent = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
+                colors = listColors,
+                modifier = Modifier.clickable { showSchoolYear = true }.padding(horizontal = 8.dp),
+            )
+            settings.pauses.upcoming(today).forEach { pause ->
+                ListItem(
+                    headlineContent = { Text(pause.name ?: "In pausa") },
+                    supportingContent = { Text(periodLabel(pause.start, pause.end)) },
+                    leadingContent = { Icon(Icons.Rounded.NotificationsPaused, contentDescription = null) },
+                    colors = listColors,
+                    // Si corregge o si elimina dal dettaglio: niente pulsanti sulla riga, dove passa il dito per scorrere
+                    modifier = Modifier.clickable { editingPause = pause }.padding(horizontal = 8.dp),
+                )
+            }
+            ListItem(
+                headlineContent = { Text("Aggiungi pausa") },
+                supportingContent = { Text("Festività, ponti, ferie o permessi. Vale anche su Mac e orologio") },
+                leadingContent = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 colors = listColors,
                 modifier = Modifier.clickable { showPause = true }.padding(horizontal = 8.dp),
             )
@@ -252,10 +280,39 @@ fun SettingsSheet(
     }
 
     if (showPause) {
-        PauseDialog(
-            today = today,
-            onConfirm = { from, to -> onPauseChange(from, to); showPause = false },
+        PeriodDialog(
+            title = "Nuova pausa",
+            confirmLabel = "Aggiungi",
+            withName = true,
+            onlyFrom = today,
+            onConfirm = { from, to, name -> onAddPause(from, to, name); showPause = false },
             onDismiss = { showPause = false },
+        )
+    }
+    if (showSchoolYear) {
+        val year = settings.pauses.schoolYear
+        PeriodDialog(
+            title = "Inizio e fine delle lezioni",
+            confirmLabel = "Salva",
+            withName = false,
+            initial = year?.let { it.first to it.last },
+            onConfirm = { first, last, _ -> onSchoolYearChange(first, last); showSchoolYear = false },
+            onDismiss = { showSchoolYear = false },
+            onDelete = if (year != null) ({ onSchoolYearChange(null, null); showSchoolYear = false }) else null,
+        )
+    }
+    editingPause?.let { pause ->
+        PeriodDialog(
+            title = "Modifica pausa",
+            confirmLabel = "Salva",
+            withName = true,
+            // Una pausa già iniziata resta modificabile anche nei giorni passati
+            onlyFrom = minOf(today, pause.start),
+            initial = pause.start to pause.end,
+            initialName = pause.name,
+            onConfirm = { from, to, name -> onEditPause(pause, from, to, name); editingPause = null },
+            onDismiss = { editingPause = null },
+            onDelete = { onRemovePause(pause); editingPause = null },
         )
     }
 }

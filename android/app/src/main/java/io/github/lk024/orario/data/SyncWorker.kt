@@ -18,7 +18,7 @@ class SyncWorker(context: Context, params: WorkerParameters) : CoroutineWorker(c
         val app = applicationContext as OrarioApplication
         val schedule = app.scheduleRepository.sync()
         val substitutions = app.overridesRepository.sync()
-        val pause = app.settingsRepository.syncPause()
+        val pause = app.settingsRepository.syncPauses()
         return if (listOf(schedule, substitutions, pause).any { it == SyncResult.Failed }) Result.retry() else Result.success()
     }
 

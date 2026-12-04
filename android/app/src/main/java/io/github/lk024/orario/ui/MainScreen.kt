@@ -185,7 +185,7 @@ fun MainScreen(viewModel: MainViewModel, settings: Settings) {
                         weekOffset = weekOffset,
                         onWeekOffsetChange = viewModel::setWeekOffset,
                         now = now,
-                        isPaused = settings.reminderSettings::isPaused,
+                        isPaused = settings.pauses::isPaused,
                         contentPadding = padding,
                         refreshing = refreshing,
                         onRefresh = viewModel::refresh,
@@ -203,7 +203,7 @@ fun MainScreen(viewModel: MainViewModel, settings: Settings) {
                         weekOffset = weekOffset,
                         onWeekOffsetChange = viewModel::setWeekOffset,
                         now = now,
-                        isPaused = settings.reminderSettings::isPaused,
+                        pauseLabel = settings.pauses::labelOn,
                         pagerState = pagerState,
                         contentPadding = padding,
                         refreshing = refreshing,
@@ -284,7 +284,10 @@ fun MainScreen(viewModel: MainViewModel, settings: Settings) {
                 viewModel.setLunchReminders(enabled, lead)
                 if (enabled) ensureNotifications()
             },
-            onPauseChange = viewModel::setPause,
+            onAddPause = viewModel::addPause,
+            onRemovePause = viewModel::removePause,
+            onEditPause = viewModel::editPause,
+            onSchoolYearChange = viewModel::setSchoolYear,
             liveUpdatesAllowed = liveUpdatesAllowed,
             onLiveDayChange = { enabled ->
                 viewModel.setLiveDay(enabled)

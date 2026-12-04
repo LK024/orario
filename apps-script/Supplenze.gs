@@ -4,15 +4,17 @@
  * Lo script vive dentro il foglio dell'orario e risponde come app web:
  *   GET  ?token=…                      → supplenze e pausa
  *   POST {token, changes: [...]}       → aggiunge, modifica o cancella righe
- *   POST {token, pause: {from, to}}    → imposta la pausa (null la toglie)
+ *   POST {token, pauses: [...]}        → sostituisce l'elenco delle pause
+ *   POST {token, schoolYear: {...}}    → imposta inizio e fine delle lezioni (null le toglie)
  *
  * Le supplenze stanno nella scheda "Supplenze", una riga per ora:
  *   Data | Ora | Classe | Aula | Docente
  * "Libera" nella colonna Classe indica un'ora resa libera solo per quel giorno.
  * Le righe non vengono mai cancellate da sole: la scheda fa da storico dell'anno.
  *
- * La pausa (niente promemoria, Live Update né icona sul Mac) sta nella scheda "Pausa":
- *   Dal | Al     → una sola riga; vuota = nessuna pausa
+ * Le pause (niente promemoria, Live Update né icona sul Mac) stanno nella scheda "Pausa":
+ *   Dal | Al | Nome          → una riga per pausa, il nome è facoltativo (es. "Natale")
+ *   Inizio lezioni | Fine lezioni (colonne E ed F) → fuori da queste date è tutto in pausa ("Vacanze")
  *
  * La chiave segreta NON sta qui (la repo è pubblica): va in Impostazioni progetto →
  * Proprietà script, con nome TOKEN. Istruzioni complete in README.md.
@@ -22,11 +24,18 @@ const SHEET_NAME = 'Supplenze';
 const HEADERS = ['Data', 'Ora', 'Classe', 'Aula', 'Docente'];
 const FREE = 'Libera';
 const PAUSE_SHEET_NAME = 'Pausa';
-const PAUSE_HEADERS = ['Dal', 'Al'];
+const PAUSE_HEADERS = ['Dal', 'Al', 'Nome'];
+const SCHOOL_YEAR_HEADERS = ['Inizio lezioni', 'Fine lezioni'];
+const SCHOOL_YEAR_COLUMN = 5; // E
 
 function doGet(e) {
   if (!authorized(e.parameter.token)) return json({ error: 'unauthorized' });
-  return json({ substitutions: readAll(), pause: readPause() });
+  return json(state());
+}
+
+/** Tutto quello che leggono le app: supplenze, pause e anno scolastico. */
+function state() {
+  return { substitutions: readAll(), pauses: readPauses(), schoolYear: readSchoolYear() };
 }
 
 /**
@@ -42,12 +51,13 @@ function doPost(e) {
   try {
     (body.changes || []).forEach(apply);
     sortRows();
-    // "pause" presente (anche null) = cambia la pausa; assente = non toccarla
-    if ('pause' in body) writePause(body.pause);
+    // Chiave presente (anche null o vuota) = sostituisci; assente = non toccare
+    if ('pauses' in body) writePauses(body.pauses || []);
+    if ('schoolYear' in body) writeSchoolYear(body.schoolYear);
   } finally {
     lock.releaseLock();
   }
-  return json({ substitutions: readAll(), pause: readPause() });
+  return json(state());
 }
 
 /** Da eseguire una volta a mano: chiede l'autorizzazione e crea le schede. */
@@ -56,19 +66,42 @@ function preparaFoglio() {
   getPauseSheet();
 }
 
-/** {from, to} in formato ISO, oppure null se la scheda è vuota o le date non sono valide. */
-function readPause() {
+/** [{from, to, name}] con date ISO, in ordine; le righe con date mancanti o invertite si saltano. */
+function readPauses() {
   const sheet = getPauseSheet();
-  if (sheet.getLastRow() < 2) return null;
-  const [from, to] = sheet.getRange(2, 1, 1, PAUSE_HEADERS.length).getValues()[0].map(toIsoDate);
-  return from && to && from <= to ? { from, to } : null;
+  if (sheet.getLastRow() < 2) return [];
+  const range = sheet.getRange(2, 1, sheet.getLastRow() - 1, PAUSE_HEADERS.length);
+  const display = range.getDisplayValues();
+  return range.getValues()
+    .map((row, i) => ({ from: toIsoDate(row[0]), to: toIsoDate(row[1]), name: String(display[i][2]).trim() || null }))
+    .filter(pause => pause.from && pause.to && pause.from <= pause.to)
+    .sort((a, b) => a.from.localeCompare(b.from));
 }
 
-function writePause(pause) {
+function writePauses(pauses) {
   const sheet = getPauseSheet();
-  const range = sheet.getRange(2, 1, 1, PAUSE_HEADERS.length);
-  if (pause && toIsoDate(pause.from) && toIsoDate(pause.to)) {
-    range.setValues([[fromIsoDate(toIsoDate(pause.from)), fromIsoDate(toIsoDate(pause.to))]]);
+  if (sheet.getLastRow() >= 2) sheet.getRange(2, 1, sheet.getLastRow() - 1, PAUSE_HEADERS.length).clearContent();
+  const rows = pauses
+    .map(pause => ({ from: toIsoDate(pause.from), to: toIsoDate(pause.to), name: pause.name || '' }))
+    .filter(pause => pause.from && pause.to && pause.from <= pause.to)
+    .sort((a, b) => a.from.localeCompare(b.from))
+    .map(pause => [fromIsoDate(pause.from), fromIsoDate(pause.to), pause.name]);
+  if (rows.length === 0) return;
+  sheet.getRange(2, 1, rows.length, 2).setNumberFormat('dd/mm/yyyy');
+  sheet.getRange(2, 3, rows.length, 1).setNumberFormat('@');
+  sheet.getRange(2, 1, rows.length, PAUSE_HEADERS.length).setValues(rows);
+}
+
+/** {start, end} con date ISO, oppure null se le due celle non sono compilate. */
+function readSchoolYear() {
+  const [start, end] = getPauseSheet().getRange(2, SCHOOL_YEAR_COLUMN, 1, 2).getValues()[0].map(toIsoDate);
+  return start && end && start <= end ? { start, end } : null;
+}
+
+function writeSchoolYear(year) {
+  const range = getPauseSheet().getRange(2, SCHOOL_YEAR_COLUMN, 1, 2);
+  if (year && toIsoDate(year.start) && toIsoDate(year.end)) {
+    range.setNumberFormat('dd/mm/yyyy').setValues([[fromIsoDate(toIsoDate(year.start)), fromIsoDate(toIsoDate(year.end))]]);
   } else {
     range.clearContent();
   }
@@ -130,9 +163,15 @@ function getPauseSheet() {
   let sheet = spreadsheet.getSheetByName(PAUSE_SHEET_NAME);
   if (!sheet) {
     sheet = spreadsheet.insertSheet(PAUSE_SHEET_NAME, spreadsheet.getNumSheets());
-    sheet.getRange(1, 1, 1, PAUSE_HEADERS.length).setValues([PAUSE_HEADERS]).setFontWeight('bold');
     sheet.setFrozenRows(1);
-    sheet.getRange('A2:B2').setNumberFormat('dd/mm/yyyy');
+    sheet.getRange('A2:B').setNumberFormat('dd/mm/yyyy');
+    sheet.getRange('C2:C').setNumberFormat('@');
+    sheet.getRange('E2:F2').setNumberFormat('dd/mm/yyyy');
+  }
+  // Anche nelle schede create dalle versioni precedenti, che avevano solo Dal e Al
+  if (sheet.getRange(1, 3).getValue() !== PAUSE_HEADERS[2]) {
+    sheet.getRange(1, 1, 1, PAUSE_HEADERS.length).setValues([PAUSE_HEADERS]).setFontWeight('bold');
+    sheet.getRange(1, SCHOOL_YEAR_COLUMN, 1, 2).setValues([SCHOOL_YEAR_HEADERS]).setFontWeight('bold');
   }
   return sheet;
 }

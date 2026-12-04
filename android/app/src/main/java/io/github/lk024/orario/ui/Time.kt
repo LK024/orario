@@ -43,6 +43,10 @@ val DayMonthFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMMM",
 private val TimeFormatter = DateTimeFormatter.ofPattern("H:mm", italian)
 private val ShortDayMonthFormatter = DateTimeFormatter.ofPattern("d MMM", italian)
 
+/** "23 dic", "16–20 nov" oppure "30 nov – 4 dic": per le pause e l'anno scolastico. */
+fun periodLabel(start: LocalDate, end: LocalDate): String =
+    if (start == end) start.format(ShortDayMonthFormatter) else weekRangeLabel(start, end)
+
 /** "16–20 nov" oppure "30 nov – 4 dic": breve, per stare nella barra in alto. */
 fun weekRangeLabel(start: LocalDate, end: LocalDate): String =
     if (start.month == end.month) "${start.dayOfMonth}–${end.format(ShortDayMonthFormatter)}"

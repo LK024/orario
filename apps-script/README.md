@@ -12,10 +12,11 @@ del foglio e permette alle app di leggerle e modificarle, senza login Google nel
 - Le righe restano come storico dell'anno: a settembre puoi svuotare la scheda.
 - Puoi aggiungere righe anche a mano dal foglio, per qualsiasi data.
 
-La scheda "Pausa" contiene la pausa condivisa: una sola riga con le date **Dal** e **Al**.
-Nei giorni in pausa il telefono non manda promemoria né il Live Update e sul Mac l'icona nella barra
-dei menu non compare. Si imposta dalle app (Android o Mac) oppure scrivendo le date a mano; per
-togliere la pausa basta svuotare la riga.
+La scheda "Pausa" contiene le pause condivise, una riga per pausa con **Dal**, **Al** e un **Nome**
+facoltativo (es. "Natale"), e nelle colonne E ed F le date di **Inizio lezioni** e **Fine lezioni**.
+Nei giorni in pausa, e prima dell'inizio o dopo la fine delle lezioni ("Vacanze"), il telefono non manda
+promemoria né il Live Update, sul Mac l'icona nella barra dei menu non compare e l'orario si vede attenuato.
+Si compila dalle app (Android o Mac) oppure a mano; per togliere una pausa basta cancellarne la riga.
 
 ## Installazione
 

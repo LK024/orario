@@ -5,6 +5,8 @@ import io.github.lk024.orario.data.Day
 import io.github.lk024.orario.data.DayConfig
 import io.github.lk024.orario.data.Lesson
 import io.github.lk024.orario.data.Override
+import io.github.lk024.orario.data.Pause
+import io.github.lk024.orario.data.PauseCalendar
 import io.github.lk024.orario.data.Schedule
 import io.github.lk024.orario.data.dayEndLabel
 import org.junit.Assert.assertEquals
@@ -131,7 +133,7 @@ class AgendaTest {
     }
 
     // Pausa da giovedì a venerdì: si riprende il giovedì dopo
-    private val pause = thursday..thursday.plusDays(1)
+    private val pause = PauseCalendar(listOf(Pause.of(thursday, thursday.plusDays(1))))
 
     @Test
     fun pausedDaysAreSkippedByTheComplication() {
@@ -153,5 +155,14 @@ class AgendaTest {
     @Test
     fun pausedDayHasNoChanges() {
         assertTrue(schedule.changesToday(at(thursday, 7, 0), emptyMap(), pause).isEmpty())
+    }
+
+    @Test
+    fun tileUsesThePauseNameAndHolidays() {
+        val christmas = PauseCalendar(listOf(Pause.of(thursday, thursday.plusDays(1), "Natale")))
+        assertEquals("Natale", (schedule.tileState(at(thursday, 9, 45), emptyMap(), christmas) as TileState.Rest).headline)
+        // Anno scolastico finito il giorno prima: oggi sono vacanze
+        val summer = PauseCalendar(schoolYear = io.github.lk024.orario.data.SchoolYear.of(thursday.minusYears(1), thursday.minusDays(1)))
+        assertEquals(TileState.Off("Vacanze"), schedule.tileState(at(thursday, 9, 45), emptyMap(), summer))
     }
 }

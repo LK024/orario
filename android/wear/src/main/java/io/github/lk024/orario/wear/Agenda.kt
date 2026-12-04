@@ -5,6 +5,7 @@ import io.github.lk024.orario.data.Lesson
 import io.github.lk024.orario.data.LessonSlot
 import io.github.lk024.orario.data.Override
 import io.github.lk024.orario.data.OverrideKey
+import io.github.lk024.orario.data.PauseCalendar
 import io.github.lk024.orario.data.Schedule
 import io.github.lk024.orario.data.Slot
 import io.github.lk024.orario.data.forDate
@@ -37,12 +38,12 @@ sealed interface Status {
 private const val DAYS_AHEAD = 60L
 
 /** La giornata di [date], oppure null se è in pausa: Tile e complicazione la saltano come un giorno libero. */
-private fun Schedule.activeAgenda(date: LocalDate, overrides: Map<OverrideKey, Override>, pause: ClosedRange<LocalDate>?) =
-    if (pause?.contains(date) == true) null else agenda(date, overrides)
+private fun Schedule.activeAgenda(date: LocalDate, overrides: Map<OverrideKey, Override>, pauses: PauseCalendar) =
+    if (pauses.isPaused(date)) null else agenda(date, overrides)
 
-fun Schedule.statusAt(at: LocalDateTime, overrides: Map<OverrideKey, Override>, pause: ClosedRange<LocalDate>? = null): Status {
+fun Schedule.statusAt(at: LocalDateTime, overrides: Map<OverrideKey, Override>, pauses: PauseCalendar = PauseCalendar()): Status {
     val minute = at.hour * 60 + at.minute
-    activeAgenda(at.toLocalDate(), overrides, pause)?.let { today ->
+    activeAgenda(at.toLocalDate(), overrides, pauses)?.let { today ->
         val current = today.slots.firstOrNull { minute in it }
         val nextToday = today.lessons.firstOrNull { it.start >= (current?.end ?: minute) && it.start >= minute }
         if (current is LessonSlot && current.lesson != null) return Status.InLesson(current, current.lesson!!)
@@ -50,7 +51,7 @@ fun Schedule.statusAt(at: LocalDateTime, overrides: Map<OverrideKey, Override>, 
         if (nextToday != null) return Status.Next(today.date, nextToday, nextToday.lesson!!, today = true)
     }
     for (offset in 1..DAYS_AHEAD) {
-        val first = activeAgenda(at.toLocalDate().plusDays(offset), overrides, pause)?.lessons?.firstOrNull() ?: continue
+        val first = activeAgenda(at.toLocalDate().plusDays(offset), overrides, pauses)?.lessons?.firstOrNull() ?: continue
         return Status.Next(at.toLocalDate().plusDays(offset), first, first.lesson!!, today = false)
     }
     return Status.Nothing
@@ -63,9 +64,9 @@ fun Schedule.statusAt(at: LocalDateTime, overrides: Map<OverrideKey, Override>, 
 fun Schedule.changesToday(
     from: LocalDateTime,
     overrides: Map<OverrideKey, Override>,
-    pause: ClosedRange<LocalDate>? = null,
+    pauses: PauseCalendar = PauseCalendar(),
 ): List<LocalDateTime> {
-    val today = activeAgenda(from.toLocalDate(), overrides, pause) ?: return emptyList()
+    val today = activeAgenda(from.toLocalDate(), overrides, pauses) ?: return emptyList()
     return today.slots.flatMap { listOf(it.start, it.end) }
         .distinct()
         .sorted()
@@ -92,6 +93,9 @@ sealed interface TileState {
     /** Schermata di riposo ("Sei libero", "Buon weekend") con la prima lezione che verrà. */
     data class Rest(val headline: String, val nextDate: LocalDate, val nextLesson: LessonSlot, val nextLabel: String) : TileState
 
+    /** In pausa senza lezioni in vista (es. "Vacanze" d'estate): solo la scritta. */
+    data class Off(val headline: String) : TileState
+
     data object Empty : TileState
 }
 
@@ -104,28 +108,30 @@ const val COUNTDOWN_MINUTES = 60
 /** Se il prossimo giorno di scuola non è domani (weekend), il suo orario compare dalla sera prima a quest'ora. */
 const val EVENING_BEFORE_HOUR = 18
 
-fun Schedule.tileState(at: LocalDateTime, overrides: Map<OverrideKey, Override>, pause: ClosedRange<LocalDate>? = null): TileState {
+fun Schedule.tileState(at: LocalDateTime, overrides: Map<OverrideKey, Override>, pauses: PauseCalendar = PauseCalendar()): TileState {
     val today = at.toLocalDate()
     val minute = at.hour * 60 + at.minute
-    val todayAgenda = activeAgenda(today, overrides, pause)?.takeIf { it.lessons.isNotEmpty() }
+    val todayAgenda = activeAgenda(today, overrides, pauses)?.takeIf { it.lessons.isNotEmpty() }
     val next = (1..DAYS_AHEAD).firstNotNullOfOrNull { offset ->
-        activeAgenda(today.plusDays(offset), overrides, pause)?.takeIf { it.lessons.isNotEmpty() }
+        activeAgenda(today.plusDays(offset), overrides, pauses)?.takeIf { it.lessons.isNotEmpty() }
     }
-    val inPause = pause?.contains(today) == true
+    // "Natale", "In pausa" o "Vacanze" se oggi non si fa lezione
+    val pauseLabel = pauses.labelOn(today)
+    val inPause = pauseLabel != null
 
     if (todayAgenda != null) {
         val lastEnd = todayAgenda.lessons.last().end
         if (minute < lastEnd) return TileState.Lessons(todayAgenda, title = null, live = true)
         if (minute < lastEnd + REST_MINUTES) return rest("Sei libero", today, next)
     }
-    next ?: return TileState.Empty
+    next ?: return if (pauseLabel != null) TileState.Off(pauseLabel) else TileState.Empty
     val gap = next.date.toEpochDay() - today.toEpochDay()
     // In pausa si vede "In pausa" fino alla sera prima della ripresa, anche se si riprende domani
     if (gap == 1L && !inPause) return TileState.Lessons(next, title = "Domani", live = false)
     val evening = next.date.minusDays(1).atTime(EVENING_BEFORE_HOUR, 0)
     if (at >= evening) return TileState.Lessons(next, title = if (gap == 1L) "Domani" else next.date.weekdayLabel(), live = false)
     val headline = when {
-        inPause -> "In pausa"
+        pauseLabel != null -> pauseLabel
         crossesWeekend(today, next.date) -> "Buon weekend"
         else -> "Giornata libera"
     }
@@ -152,11 +158,11 @@ private fun crossesWeekend(from: LocalDate, to: LocalDate) =
 fun Schedule.tileChanges(
     from: LocalDateTime,
     overrides: Map<OverrideKey, Override>,
-    pause: ClosedRange<LocalDate>? = null,
+    pauses: PauseCalendar = PauseCalendar(),
 ): List<LocalDateTime> {
     val today = from.toLocalDate()
     val moments = mutableListOf<LocalDateTime>()
-    activeAgenda(today, overrides, pause)?.takeIf { it.lessons.isNotEmpty() }?.let { agenda ->
+    activeAgenda(today, overrides, pauses)?.takeIf { it.lessons.isNotEmpty() }?.let { agenda ->
         val first = agenda.lessons.first().start
         val last = agenda.lessons.last().end
         agenda.slots.filter { it.start >= first && it.end <= last }

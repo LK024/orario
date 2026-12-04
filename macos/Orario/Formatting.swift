@@ -23,3 +23,8 @@ extension LocalDate {
 }
 
 func timeText(_ date: Date) -> String { time.string(from: date) }
+
+/// "23 dicembre" oppure "23 dicembre – 6 gennaio", per pause e anno scolastico.
+func periodText(from start: LocalDate, to end: LocalDate) -> String {
+    start == end ? start.dayMonthText : "\(start.dayMonthText) – \(end.dayMonthText)"
+}

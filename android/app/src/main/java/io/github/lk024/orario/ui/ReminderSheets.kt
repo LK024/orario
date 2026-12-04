@@ -20,6 +20,8 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Switch
@@ -119,16 +121,35 @@ fun ReminderToggle(
     }
 }
 
-/** Calendario per scegliere il periodo di pausa dei promemoria (festività, ferie, permessi). */
+/**
+ * Calendario per scegliere un periodo: una pausa (con un nome facoltativo, es. "Natale") oppure,
+ * senza nome, le date di inizio e fine delle lezioni. Con [onDelete] serve a correggere o togliere
+ * un periodo già salvato: l'eliminazione sta qui dentro, non sulle righe dell'elenco, così scorrendo
+ * le impostazioni non si cancella niente per sbaglio.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PauseDialog(today: LocalDate, onConfirm: (LocalDate, LocalDate) -> Unit, onDismiss: () -> Unit) {
-    val todayMillis = today.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+fun PeriodDialog(
+    title: String,
+    confirmLabel: String,
+    withName: Boolean,
+    onConfirm: (LocalDate, LocalDate, String?) -> Unit,
+    onDismiss: () -> Unit,
+    onlyFrom: LocalDate? = null,
+    initial: Pair<LocalDate, LocalDate>? = null,
+    initialName: String? = null,
+    onDelete: (() -> Unit)? = null,
+) {
+    fun LocalDate.toMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+    val firstMillis = onlyFrom?.toMillis()
     val state = rememberDateRangePickerState(
+        initialSelectedStartDateMillis = initial?.first?.toMillis(),
+        initialSelectedEndDateMillis = initial?.second?.toMillis(),
         selectableDates = object : SelectableDates {
-            override fun isSelectableDate(utcTimeMillis: Long) = utcTimeMillis >= todayMillis
+            override fun isSelectableDate(utcTimeMillis: Long) = firstMillis == null || utcTimeMillis >= firstMillis
         },
     )
+    var name by rememberSaveable { mutableStateOf(initialName.orEmpty()) }
     fun Long.toDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
     DatePickerDialog(
@@ -138,17 +159,38 @@ fun PauseDialog(today: LocalDate, onConfirm: (LocalDate, LocalDate) -> Unit, onD
                 enabled = state.selectedStartDateMillis != null,
                 onClick = {
                     val from = state.selectedStartDateMillis?.toDate() ?: return@TextButton
-                    onConfirm(from, state.selectedEndDateMillis?.toDate() ?: from)
+                    onConfirm(from, state.selectedEndDateMillis?.toDate() ?: from, name.takeIf { withName })
                 },
-            ) { Text("Metti in pausa") }
+            ) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) { Text("Elimina", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick = onDismiss) { Text("Annulla") }
+            }
+        },
     ) {
-        DateRangePicker(
-            state = state,
-            title = { Text("Pausa dei promemoria", Modifier.padding(start = 24.dp, top = 16.dp)) },
-            showModeToggle = false,
-            modifier = Modifier.weight(1f),
-        )
+        // Il contenuto del dialogo finisce in un Box: senza una colonna nostra il campo del nome
+        // restava sotto l'intestazione del calendario, invisibile
+        Column {
+            if (withName) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nome (facoltativo)") },
+                    placeholder = { Text("Es. Natale") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                )
+            }
+            DateRangePicker(
+                state = state,
+                title = { Text(title, Modifier.padding(start = 24.dp, top = 16.dp)) },
+                showModeToggle = false,
+                modifier = Modifier.weight(1f),
+            )
+        }
     }
 }

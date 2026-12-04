@@ -11,8 +11,8 @@ final class AppModel {
     private(set) var lastSync: Date?
     private(set) var isSyncing = false
     private(set) var now = Date()
-    /// Pausa condivisa con il telefono tramite il foglio: in pausa l'icona nella barra dei menu non compare.
-    private(set) var pause: PausePeriod?
+    /// Pause e anno scolastico condivisi tramite il foglio: in quei giorni l'icona nella barra dei menu non compare.
+    private(set) var pauses = PauseCalendar()
     var errorMessage: String?
 
     /// Settimana mostrata rispetto a quella corrente: 0 questa, 1 la prossima, -1 la scorsa.
@@ -20,7 +20,7 @@ final class AppModel {
     @ObservationIgnored private var offsetDay = LocalDate(Date())
 
     private var pending: [PendingChange] = []
-    /// La pausa cambiata qui e non ancora arrivata nel foglio.
+    /// Le pause cambiate qui e non ancora arrivate nel foglio.
     private var pausePending = false
     private let scheduleSource = ScheduleSource(csvURL: Config.sheetCSVURL)
     private let api = SubstitutionsAPI(url: Config.syncURL, token: Config.syncToken)
@@ -33,8 +33,15 @@ final class AppModel {
         var pending: [PendingChange]
         var lastSync: Date?
         // Opzionali: i file salvati dalle versioni precedenti non li hanno
-        var pause: PausePeriod?
+        var pauses: PauseCalendar?
         var pausePending: Bool?
+        /// La pausa singola delle versioni precedenti: diventa la prima dell'elenco.
+        var pause: LegacyPause?
+    }
+
+    private struct LegacyPause: Codable {
+        let from: LocalDate
+        let to: LocalDate
     }
 
     private let storeURL: URL = {
@@ -87,7 +94,7 @@ final class AppModel {
 
     /// L'icona nella barra dei menu compare solo dalla prima all'ultima lezione di oggi, come il Live Update.
     var isSchoolTime: Bool {
-        schedule?.liveSpan(on: today, overrides: overrides, pause: pause)?.contains(minuteOfDay) ?? false
+        schedule?.liveSpan(on: today, overrides: overrides, pauses: pauses)?.contains(minuteOfDay) ?? false
     }
 
     /// Come le sveglie del Live Update su Android: niente controllo ogni minuto, un solo risveglio al
@@ -149,7 +156,7 @@ final class AppModel {
     /// Come sul telefono: prima di mostrare o togliere l'icona controlla se la pausa è cambiata altrove.
     private func checkPauseAndUpdateMenuBar() {
         Task {
-            await syncPause()
+            await syncPauses()
             updateMenuBar()
         }
     }
@@ -237,7 +244,7 @@ final class AppModel {
             if manual || schedule == nil { errorMessage = "Impossibile aggiornare l'orario. Controlla la connessione." }
         }
         await syncSubstitutions()
-        await syncPause()
+        await syncPauses()
         save()
         scheduleNextTick()
     }
@@ -280,39 +287,58 @@ final class AppModel {
         Task { await syncSubstitutions() }
     }
 
-    // MARK: - Pausa
+    // MARK: - Pause
 
-    /// La pausa in corso o in arrivo (una già finita non conta più).
-    var currentPause: PausePeriod? { pause.flatMap { $0.to >= today ? $0 : nil } }
+    /// "Natale", "In pausa" o "Vacanze" se in `date` non si fa lezione: la griglia attenua quel giorno.
+    func pauseLabel(on date: LocalDate) -> String? { pauses.label(on: date) }
 
-    /// Se `date` cade nella pausa: la griglia attenua quel giorno.
-    func isPaused(_ date: LocalDate) -> Bool { pause?.contains(date) ?? false }
+    func isPaused(_ date: LocalDate) -> Bool { pauses.isPaused(date) }
 
-    /// Imposta (o toglie, con nil) la pausa qui e la manda al foglio, da cui la prende il telefono.
-    func setPause(_ pause: PausePeriod?) {
-        self.pause = pause
+    func addPause(_ pause: Pause) {
+        updatePauses { $0.pauses = ($0.pauses + [pause]).sorted { $0.from < $1.from } }
+    }
+
+    func removePause(_ pause: Pause) {
+        updatePauses { $0.pauses.removeAll { $0 == pause } }
+    }
+
+    func replacePause(_ old: Pause, with new: Pause) {
+        updatePauses { calendar in
+            calendar.pauses.removeAll { $0 == old }
+            calendar.pauses = (calendar.pauses + [new]).sorted { $0.from < $1.from }
+        }
+    }
+
+    /// Inizio e fine delle lezioni (nil li toglie).
+    func setSchoolYear(_ year: SchoolYear?) {
+        updatePauses { $0.schoolYear = year }
+    }
+
+    /// Cambia le pause qui e le manda al foglio, da cui le prendono telefono e orologio.
+    private func updatePauses(_ change: (inout PauseCalendar) -> Void) {
+        change(&pauses)
         pausePending = true
         save()
         scheduleNextTick()
-        Task { await syncPause() }
+        Task { await syncPauses() }
     }
 
-    /// Legge subito la pausa dal foglio (o invia quella in attesa), senza aspettare l'aggiornamento periodico.
+    /// Legge subito le pause dal foglio (o invia quelle in attesa), senza aspettare l'aggiornamento periodico.
     func syncPauseNow() {
-        Task { await syncPause() }
+        Task { await syncPauses() }
     }
 
-    /// Come per le supplenze: la pausa cambiata qui e non ancora inviata vince su quella del foglio.
-    private func syncPause() async {
+    /// Come per le supplenze: le pause cambiate qui e non ancora inviate vincono su quelle del foglio.
+    private func syncPauses() async {
         guard api.isEnabled else { return }
-        let sent = pause
+        let sent = pauses
         do {
-            let remote = pausePending ? try await api.pushPause(sent) : try await api.fetchPause()
+            let remote = pausePending ? try await api.pushPauses(sent) : try await api.fetchPauses()
             // Script non ancora aggiornato: resta tutto com'è, e la modifica resta da inviare
-            guard case .period(let value) = remote else { return }
-            // Cambiata di nuovo durante la richiesta: la invia il prossimo aggiornamento
-            guard pause == sent else { return }
-            pause = value
+            guard case .known(let value) = remote else { return }
+            // Cambiate di nuovo durante la richiesta: le invia il prossimo aggiornamento
+            guard pauses == sent else { return }
+            pauses = value
             pausePending = false
             save()
             scheduleNextTick()
@@ -330,13 +356,14 @@ final class AppModel {
         overrides = Dictionary(stored.overrides.map { ($0.key, $0) }, uniquingKeysWith: { _, last in last })
         pending = stored.pending
         lastSync = stored.lastSync
-        pause = stored.pause
+        pauses = stored.pauses
+            ?? PauseCalendar(pauses: stored.pause.map { [Pause(from: $0.from, to: $0.to)] } ?? [])
         pausePending = stored.pausePending ?? false
     }
 
     private func save() {
         let stored = Stored(schedule: schedule, overrides: Array(overrides.values), pending: pending, lastSync: lastSync,
-                            pause: pause, pausePending: pausePending)
+                            pauses: pauses, pausePending: pausePending)
         if let data = try? JSONEncoder().encode(stored) {
             try? data.write(to: storeURL, options: .atomic)
         }
