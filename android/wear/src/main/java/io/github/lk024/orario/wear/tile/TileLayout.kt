@@ -45,6 +45,7 @@ internal class TileLayout(
         val content = when (state) {
             is TileState.Lessons -> return lessons(state, at)
             is TileState.Rest -> rest(state.headline, state.nextLabel)
+            is TileState.Off -> rest(state.headline, "Nessuna lezione in programma")
             TileState.Empty, null -> rest("Nessun orario", "Apri l'app per scaricarlo")
         }
         return root(content)

@@ -15,7 +15,7 @@ class LiveDayTest {
         // 1ª libera, 2ª 3B, 3ª 5D, intervallo, 4ª libera, 5ª 1E, 6ª libera
         Day("Lunedì", listOf(null, Lesson("3B", "Lab 2"), Lesson("5D", "2.03", "Bonelli"), null, Lesson("1E"), null), DayConfig.Fallback),
     ))
-    private val settings = ReminderSettings(false, 30, false, 10, null, null)
+    private val settings = ReminderSettings(false, 30, false, 10)
 
     private fun at(h: Int, m: Int, date: LocalDate = monday) = LocalDateTime.of(date, LocalTime.of(h, m))
 
@@ -74,7 +74,7 @@ class LiveDayTest {
 
     @Test
     fun pausedDaysShowNothingAndAreSkipped() {
-        val paused = settings.copy(pauseFrom = monday, pauseTo = monday)
+        val paused = settings.copy(pauses = PauseCalendar(listOf(Pause.of(monday, monday))))
         assertNull(liveDay(schedule, emptyMap(), paused, at(10, 30)))
         assertEquals(at(9, 20, monday.plusWeeks(1)), nextLiveDayChange(schedule, emptyMap(), paused, at(8, 0)))
     }

@@ -92,7 +92,7 @@ fun DailyView(
     weekOffset: Int,
     onWeekOffsetChange: (Int) -> Unit,
     now: LocalDateTime,
-    isPaused: (LocalDate) -> Boolean,
+    pauseLabel: (LocalDate) -> String?,
     pagerState: PagerState,
     contentPadding: PaddingValues,
     refreshing: Boolean,
@@ -114,7 +114,7 @@ fun DailyView(
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                         modifier = Modifier.height(64.dp),
                     ) {
-                        DayTabLabel(day.name.take(3), date.dayOfMonth, isToday = date == today, paused = isPaused(date))
+                        DayTabLabel(day.name.take(3), date.dayOfMonth, isToday = date == today, paused = pauseLabel(date) != null)
                     }
                 }
             }
@@ -127,7 +127,7 @@ fun DailyView(
                 DayPage(
                     day = days[page],
                     date = date,
-                    paused = isPaused(date),
+                    pauseLabel = pauseLabel(date),
                     overrides = overrides,
                     manualReminders = manualReminders,
                     now = now,
@@ -163,7 +163,7 @@ private fun DayTabLabel(name: String, dayOfMonth: Int, isToday: Boolean, paused:
 private fun DayPage(
     day: Day,
     date: LocalDate,
-    paused: Boolean,
+    pauseLabel: String?,
     overrides: Map<OverrideKey, Override>,
     manualReminders: List<ManualReminder>,
     now: LocalDateTime,
@@ -182,9 +182,9 @@ private fun DayPage(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "header") { DayHeader(day, date, isToday, slots) }
-        if (paused) item(key = "paused") { PausedBanner() }
+        if (pauseLabel != null) item(key = "paused") { PausedBanner(pauseLabel) }
         // In pausa l'orario resta leggibile ma attenuato, come una giornata senza impegni
-        val slotAlpha = if (paused) PausedAlpha else 1f
+        val slotAlpha = if (pauseLabel != null) PausedAlpha else 1f
         items(slots, key = { it.key }) { slot ->
             val active = isToday && minute in slot
             when (slot) {
@@ -218,7 +218,7 @@ const val PausedAlpha = 0.38f
 
 /** In cima a un giorno in pausa, sopra l'orario attenuato. */
 @Composable
-private fun PausedBanner() {
+private fun PausedBanner(label: String) {
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -227,7 +227,7 @@ private fun PausedBanner() {
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Rounded.NotificationsPaused, contentDescription = null, modifier = Modifier.size(20.dp))
             Spacer(Modifier.width(12.dp))
-            Text("In pausa", style = MaterialTheme.typography.bodyMedium)
+            Text(label, style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

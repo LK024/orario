@@ -88,8 +88,8 @@ public struct SubstitutionsAPI: Sendable {
         return try Self.decode(data, response)
     }
 
-    /// Legge la pausa dal foglio.
-    public func fetchPause() async throws -> RemotePause {
+    /// Legge pause e anno scolastico dal foglio.
+    public func fetchPauses() async throws -> RemotePauses {
         guard let url else { throw APIError.disabled }
         var components = URLComponents(url: url, resolvingAgainstBaseURL: false)!
         components.queryItems = [URLQueryItem(name: "token", value: token)]
@@ -98,20 +98,23 @@ public struct SubstitutionsAPI: Sendable {
         request.httpMethod = "GET"
         let (data, response) = try await URLSession.shared.data(for: request)
         try ScheduleSource.check(response)
-        return try RemotePause.parse(data)
+        return try RemotePauses.parse(data)
     }
 
-    /// Scrive la pausa nel foglio (nil la toglie) e restituisce quella salvata.
-    public func pushPause(_ pause: PausePeriod?) async throws -> RemotePause {
+    /// Sostituisce nel foglio pause e anno scolastico e restituisce quelli salvati.
+    public func pushPauses(_ calendar: PauseCalendar) async throws -> RemotePauses {
         guard let url else { throw APIError.disabled }
         var request = URLRequest(url: url, timeoutInterval: 8)
         request.httpMethod = "POST"
         request.setValue("text/plain;charset=utf-8", forHTTPHeaderField: "Content-Type")
-        let value: Any = pause.map { ["from": $0.from.description, "to": $0.to.description] } ?? NSNull()
-        request.httpBody = try JSONSerialization.data(withJSONObject: ["token": token, "pause": value])
+        let pauses: [[String: Any]] = calendar.pauses.map {
+            ["from": $0.from.description, "to": $0.to.description, "name": $0.name ?? NSNull()]
+        }
+        let year: Any = calendar.schoolYear.map { ["start": $0.first.description, "end": $0.last.description] } ?? NSNull()
+        request.httpBody = try JSONSerialization.data(withJSONObject: ["token": token, "pauses": pauses, "schoolYear": year])
         let (data, response) = try await URLSession.shared.data(for: request)
         try ScheduleSource.check(response)
-        return try RemotePause.parse(data)
+        return try RemotePauses.parse(data)
     }
 
     static func decode(_ data: Data, _ response: URLResponse) throws -> [Override] {

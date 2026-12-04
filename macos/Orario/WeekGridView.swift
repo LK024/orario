@@ -212,8 +212,8 @@ struct WeekGridView: View {
             Text(date.dayMonthText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
-            if model.isPaused(date) {
-                Label("In pausa", systemImage: "bell.slash")
+            if let label = model.pauseLabel(on: date) {
+                Label(label, systemImage: "bell.slash")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
             }

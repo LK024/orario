@@ -22,7 +22,7 @@ class RemindersTest {
     ))
 
     private val settings = ReminderSettings(
-        blockEnabled = true, blockLead = 30, lunchEnabled = true, lunchLead = 10, pauseFrom = null, pauseTo = null,
+        blockEnabled = true, blockLead = 30, lunchEnabled = true, lunchLead = 10,
     )
 
     private fun List<Reminder>.describe() = map { "${it.kind} ${it.lesson.title} ${it.triggerAt.toLocalTime()}" }
@@ -74,7 +74,7 @@ class RemindersTest {
 
     @Test
     fun pauseSkipsEverythingInRange() {
-        val paused = settings.copy(pauseFrom = monday, pauseTo = monday.plusDays(4))
+        val paused = settings.copy(pauses = PauseCalendar(listOf(Pause.of(monday, monday.plusDays(4)))))
         val manual = listOf(ManualReminder("Lunedì", 1, 15))
         val reminders = computeReminders(schedule, emptyMap(), manual, paused, monday, 8)
         // Solo il lunedì della settimana dopo

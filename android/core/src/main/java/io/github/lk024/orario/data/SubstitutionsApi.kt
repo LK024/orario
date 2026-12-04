@@ -2,13 +2,16 @@ package io.github.lk024.orario.data
 
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.addJsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
 import kotlinx.serialization.json.putJsonObject
 import java.net.HttpURLConnection
 import java.net.URL
@@ -54,24 +57,32 @@ private data class Request(val token: String, val changes: List<Change>)
 @Serializable
 private data class Response(val substitutions: List<RemoteSubstitution>? = null, val error: String? = null)
 
-/** Pausa nel foglio, come la restituisce lo script (scheda "Pausa"). */
-sealed interface RemotePause {
-    /** Script non ancora aggiornato: la risposta non parla di pausa, quindi resta tutto com'è. */
-    data object Unsupported : RemotePause
-    data object None : RemotePause
-    data class Period(val from: LocalDate, val to: LocalDate) : RemotePause
+/** Pause e anno scolastico nel foglio, come li restituisce lo script (scheda "Pausa"). */
+sealed interface RemotePauses {
+    /** Script non ancora aggiornato: la risposta non parla di pause, quindi resta tutto com'è. */
+    data object Unsupported : RemotePauses
+    data class Known(val calendar: PauseCalendar) : RemotePauses
 }
 
-/** Legge la chiave "pause" della risposta dello script: assente, null oppure `{from, to}` in formato ISO. */
-fun parseRemotePause(text: String): RemotePause {
+/** Legge "pauses" (`[{from, to, name}]`) e "schoolYear" (`{start, end}` o null) dalla risposta dello script. */
+fun parseRemotePauses(text: String): RemotePauses {
     val response = Json.parseToJsonElement(text).jsonObject
     response["error"]?.jsonPrimitive?.contentOrNull?.let { error("Script: $it") }
-    val pause = response["pause"] ?: return RemotePause.Unsupported
-    if (pause !is JsonObject) return RemotePause.None
-    fun date(key: String) = pause[key]?.jsonPrimitive?.contentOrNull?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
-    val from = date("from")
-    val to = date("to")
-    return if (from != null && to != null) RemotePause.Period(from, to) else RemotePause.None
+    val list = response["pauses"] as? JsonArray ?: return RemotePauses.Unsupported
+    fun JsonObject.date(key: String) = this[key]?.jsonPrimitive?.contentOrNull
+        ?.let { runCatching { LocalDate.parse(it) }.getOrNull() }
+    val pauses = list.mapNotNull { item ->
+        val pause = item as? JsonObject ?: return@mapNotNull null
+        val from = pause.date("from") ?: return@mapNotNull null
+        val to = pause.date("to") ?: return@mapNotNull null
+        Pause.of(from, to, pause["name"]?.jsonPrimitive?.contentOrNull)
+    }
+    val year = (response["schoolYear"] as? JsonObject)?.let { year ->
+        val start = year.date("start") ?: return@let null
+        val end = year.date("end") ?: return@let null
+        SchoolYear.of(start, end)
+    }
+    return RemotePauses.Known(PauseCalendar(pauses, year))
 }
 
 /**
@@ -102,21 +113,31 @@ class SubstitutionsApi(private val url: String, private val token: String) {
         return read(connection)
     }
 
-    /** Legge la pausa dal foglio. */
-    fun fetchPause(): RemotePause =
-        readPause(open("$url?token=${URLEncoder.encode(token, "UTF-8")}"))
+    /** Legge pause e anno scolastico dal foglio. */
+    fun fetchPauses(): RemotePauses =
+        readPauses(open("$url?token=${URLEncoder.encode(token, "UTF-8")}"))
 
-    /** Scrive la pausa nel foglio (null la toglie) e restituisce quella salvata. */
-    fun pushPause(from: LocalDate?, to: LocalDate?): RemotePause {
+    /** Sostituisce nel foglio pause e anno scolastico e restituisce quelli salvati. */
+    fun pushPauses(calendar: PauseCalendar): RemotePauses {
         val body = buildJsonObject {
             put("token", token)
-            if (from != null && to != null) {
-                putJsonObject("pause") {
-                    put("from", from.toString())
-                    put("to", to.toString())
+            putJsonArray("pauses") {
+                calendar.pauses.forEach { pause ->
+                    addJsonObject {
+                        put("from", pause.from)
+                        put("to", pause.to)
+                        put("name", pause.name)
+                    }
+                }
+            }
+            val year = calendar.schoolYear
+            if (year != null) {
+                putJsonObject("schoolYear") {
+                    put("start", year.start)
+                    put("end", year.end)
                 }
             } else {
-                put("pause", JsonNull)
+                put("schoolYear", JsonNull)
             }
         }.toString()
         val connection = open(url).apply {
@@ -125,13 +146,13 @@ class SubstitutionsApi(private val url: String, private val token: String) {
             setRequestProperty("Content-Type", "text/plain;charset=utf-8")
         }
         connection.outputStream.use { it.write(body.toByteArray(Charsets.UTF_8)) }
-        return readPause(connection)
+        return readPauses(connection)
     }
 
-    private fun readPause(connection: HttpURLConnection): RemotePause {
+    private fun readPauses(connection: HttpURLConnection): RemotePauses {
         try {
             check(connection.responseCode == HttpURLConnection.HTTP_OK) { "HTTP ${connection.responseCode}" }
-            return parseRemotePause(connection.inputStream.bufferedReader().use { it.readText() })
+            return parseRemotePauses(connection.inputStream.bufferedReader().use { it.readText() })
         } finally {
             connection.disconnect()
         }

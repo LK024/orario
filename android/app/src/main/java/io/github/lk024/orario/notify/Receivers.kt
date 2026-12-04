@@ -28,7 +28,7 @@ private fun BroadcastReceiver.runAsync(context: Context, block: suspend (OrarioA
  * per esempio dal Mac. Al massimo pochi secondi: senza rete vale la pausa già nota.
  */
 private suspend fun OrarioApplication.checkPause() {
-    val check = appScope.async { settingsRepository.syncPause() }
+    val check = appScope.async { settingsRepository.syncPauses() }
     withTimeoutOrNull(4_000) { check.await() }
 }
 

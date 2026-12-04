@@ -54,6 +54,7 @@ import io.github.lk024.orario.data.BreakSlot
 import io.github.lk024.orario.data.LessonSlot
 import io.github.lk024.orario.data.Override
 import io.github.lk024.orario.data.OverrideKey
+import io.github.lk024.orario.data.PauseCalendar
 import io.github.lk024.orario.data.Schedule
 import io.github.lk024.orario.data.Slot
 import io.github.lk024.orario.data.dateIn
@@ -78,7 +79,7 @@ fun OrarioWearTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>, pause: ClosedRange<LocalDate>?) {
+fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>, pauses: PauseCalendar) {
     val now by rememberNow()
     val today = now.toLocalDate()
     val days = schedule?.days.orEmpty()
@@ -114,7 +115,7 @@ fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>, pause: C
                         title = date.fullLabel(),
                         slots = remember(days[page], date, overrides) { days[page].forDate(date, overrides).timeline() },
                         isToday = date == today,
-                        paused = pause?.contains(date) == true,
+                        pauseLabel = pauses.labelOn(date),
                         minute = now.hour * 60 + now.minute,
                         changedHours = overrides.filterKeys { it.date == date }.keys.map { it.hour }.toSet(),
                     )
@@ -125,7 +126,7 @@ fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>, pause: C
 }
 
 @Composable
-private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, paused: Boolean, minute: Int, changedHours: Set<Int>) {
+private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, pauseLabel: String?, minute: Int, changedHours: Set<Int>) {
     val listState = rememberTransformingLazyColumnState()
     // Oggi si apre già sull'ora in corso (o sulla prossima)
     LaunchedEffect(isToday) {
@@ -137,10 +138,10 @@ private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, paused: 
     ScreenScaffold(scrollState = listState) { contentPadding ->
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item { ListHeader { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
-            if (paused) {
+            if (pauseLabel != null) {
                 item {
                     Text(
-                        "In pausa",
+                        pauseLabel,
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.tertiary,
                         textAlign = TextAlign.Center,
@@ -151,7 +152,7 @@ private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, paused: 
             items(slots) { slot ->
                 val active = isToday && minute in slot
                 // In pausa l'orario resta leggibile ma attenuato, come sul telefono
-                Box(Modifier.alpha(if (paused) PAUSED_ALPHA else 1f)) {
+                Box(Modifier.alpha(if (pauseLabel != null) PAUSED_ALPHA else 1f)) {
                     when (slot) {
                         is LessonSlot -> LessonItem(slot, active, slot.hour in changedHours, minute)
                         is BreakSlot -> PauseItem(slot, active)

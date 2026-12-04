@@ -34,10 +34,9 @@ data class ReminderSettings(
     val blockLead: Int,
     val lunchEnabled: Boolean,
     val lunchLead: Int,
-    val pauseFrom: LocalDate?,
-    val pauseTo: LocalDate?,
+    val pauses: PauseCalendar = PauseCalendar(),
 ) {
-    fun isPaused(date: LocalDate) = pauseFrom != null && pauseTo != null && date in pauseFrom..pauseTo
+    fun isPaused(date: LocalDate) = pauses.isPaused(date)
 }
 
 enum class ReminderKind { Block, Lunch, Manual }

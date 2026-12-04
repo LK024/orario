@@ -104,20 +104,20 @@ private let tuesday = LocalDate(year: 2026, month: 11, day: 24)
 @Test func liveSpanGoesFromFirstToLastLesson() throws {
     let schedule = try ScheduleParser.parse(sheetCSV)
     // Martedì: 3D alle 8:20, ultima 5E fino alle 14:10
-    #expect(schedule.liveSpan(on: tuesday, overrides: [:], pause: nil) == (8 * 60 + 20)..<(14 * 60 + 10))
+    #expect(schedule.liveSpan(on: tuesday, overrides: [:], pauses: PauseCalendar()) == (8 * 60 + 20)..<(14 * 60 + 10))
     // Giovedì la 1ª è libera: si parte dalla 2ª
-    #expect(schedule.liveSpan(on: tuesday.adding(days: 2), overrides: [:], pause: nil)?.lowerBound == 9 * 60 + 20)
+    #expect(schedule.liveSpan(on: tuesday.adding(days: 2), overrides: [:], pauses: PauseCalendar())?.lowerBound == 9 * 60 + 20)
     // Sabato niente
-    #expect(schedule.liveSpan(on: tuesday.adding(days: 4), overrides: [:], pause: nil) == nil)
+    #expect(schedule.liveSpan(on: tuesday.adding(days: 4), overrides: [:], pauses: PauseCalendar()) == nil)
 }
 
 @Test func liveSpanFollowsSubstitutionsAndPause() throws {
     let schedule = try ScheduleParser.parse(sheetCSV)
     let freedFirst = Override(date: tuesday, hour: 0, lesson: nil)
-    #expect(schedule.liveSpan(on: tuesday, overrides: [freedFirst.key: freedFirst], pause: nil)?.lowerBound == 9 * 60 + 20)
-    let pause = PausePeriod(from: tuesday.adding(days: -1), to: tuesday)
-    #expect(schedule.liveSpan(on: tuesday, overrides: [:], pause: pause) == nil)
-    #expect(schedule.liveSpan(on: tuesday.adding(days: 1), overrides: [:], pause: pause) != nil)
+    #expect(schedule.liveSpan(on: tuesday, overrides: [freedFirst.key: freedFirst], pauses: PauseCalendar())?.lowerBound == 9 * 60 + 20)
+    let pauses = PauseCalendar(pauses: [Pause(from: tuesday.adding(days: -1), to: tuesday)])
+    #expect(schedule.liveSpan(on: tuesday, overrides: [:], pauses: pauses) == nil)
+    #expect(schedule.liveSpan(on: tuesday.adding(days: 1), overrides: [:], pauses: pauses) != nil)
 }
 
 @Test func nextChangeIsTheNextBoundary() throws {
@@ -128,11 +128,21 @@ private let tuesday = LocalDate(year: 2026, month: 11, day: 24)
     #expect(schedule.nextChange(on: tuesday.adding(days: 4), after: 0, overrides: [:]) == nil)
 }
 
-@Test func remotePauseReadsAllThreeStates() throws {
-    #expect(try RemotePause.parse(Data(#"{"substitutions":[]}"#.utf8)) == .unsupported)
-    #expect(try RemotePause.parse(Data(#"{"substitutions":[],"pause":null}"#.utf8)) == .period(nil))
-    let period = try RemotePause.parse(Data(#"{"pause":{"from":"2026-12-23","to":"2027-01-06"}}"#.utf8))
-    #expect(period == .period(PausePeriod(from: LocalDate(year: 2026, month: 12, day: 23), to: LocalDate(year: 2027, month: 1, day: 6))))
+@Test func pauseLabelsAndRemoteFormat() throws {
+    let christmas = Pause(from: LocalDate(year: 2026, month: 12, day: 23), to: LocalDate(year: 2027, month: 1, day: 6), name: "Natale")
+    let bridge = Pause(from: LocalDate(year: 2027, month: 4, day: 26), to: LocalDate(year: 2027, month: 4, day: 26), name: " ")
+    let year = SchoolYear(first: LocalDate(year: 2026, month: 9, day: 14), last: LocalDate(year: 2027, month: 6, day: 9))
+    let calendar = PauseCalendar(pauses: [christmas, bridge], schoolYear: year)
+    #expect(calendar.label(on: LocalDate(year: 2026, month: 12, day: 31)) == "Natale")
+    #expect(calendar.label(on: LocalDate(year: 2027, month: 4, day: 26)) == "In pausa")
+    #expect(calendar.label(on: LocalDate(year: 2027, month: 7, day: 1)) == "Vacanze")
+    #expect(calendar.label(on: LocalDate(year: 2026, month: 9, day: 14)) == nil)
+    #expect(calendar.upcoming(from: LocalDate(year: 2027, month: 1, day: 7)) == [bridge])
+
+    #expect(try RemotePauses.parse(Data(#"{"substitutions":[],"pause":null}"#.utf8)) == .unsupported)
+    #expect(try RemotePauses.parse(Data(#"{"pauses":[],"schoolYear":null}"#.utf8)) == .known(PauseCalendar()))
+    let text = #"{"pauses":[{"from":"2026-12-23","to":"2027-01-06","name":"Natale"},{"from":"2027-04-26","to":"2027-04-26","name":null}],"schoolYear":{"start":"2026-09-14","end":"2027-06-09"}}"#
+    #expect(try RemotePauses.parse(Data(text.utf8)) == .known(calendar))
 }
 
 // MARK: - Foglio d'esempio del README
