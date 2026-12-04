@@ -302,6 +302,13 @@ final class AppModel {
         updatePauses { $0.pauses.removeAll { $0 == pause } }
     }
 
+    func replacePause(_ old: Pause, with new: Pause) {
+        updatePauses { calendar in
+            calendar.pauses.removeAll { $0 == old }
+            calendar.pauses = (calendar.pauses + [new]).sorted { $0.from < $1.from }
+        }
+    }
+
     /// Inizio e fine delle lezioni (nil li toglie).
     func setSchoolYear(_ year: SchoolYear?) {
         updatePauses { $0.schoolYear = year }

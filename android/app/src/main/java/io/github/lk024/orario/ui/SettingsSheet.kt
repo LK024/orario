@@ -20,7 +20,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
@@ -46,6 +45,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -85,6 +85,7 @@ fun SettingsSheet(
     onLunchRemindersChange: (Boolean, Int) -> Unit,
     onAddPause: (LocalDate, LocalDate, String?) -> Unit,
     onRemovePause: (Pause) -> Unit,
+    onEditPause: (Pause, LocalDate, LocalDate, String?) -> Unit,
     onSchoolYearChange: (LocalDate?, LocalDate?) -> Unit,
     liveUpdatesAllowed: Boolean,
     onLiveDayChange: (Boolean) -> Unit,
@@ -93,6 +94,7 @@ fun SettingsSheet(
 ) {
     var showPause by rememberSaveable { mutableStateOf(false) }
     var showSchoolYear by rememberSaveable { mutableStateOf(false) }
+    var editingPause by remember { mutableStateOf<Pause?>(null) }
     val listColors = ListItemDefaults.colors(containerColor = Color.Transparent)
     ModalBottomSheet(onDismissRequest = onDismiss) {
         Column(Modifier.verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
@@ -207,9 +209,6 @@ fun SettingsSheet(
                     )
                 },
                 leadingContent = { Icon(Icons.Rounded.CalendarMonth, contentDescription = null) },
-                trailingContent = {
-                    if (year != null) TextButton(onClick = { onSchoolYearChange(null, null) }) { Text("Togli") }
-                },
                 colors = listColors,
                 modifier = Modifier.clickable { showSchoolYear = true }.padding(horizontal = 8.dp),
             )
@@ -218,13 +217,9 @@ fun SettingsSheet(
                     headlineContent = { Text(pause.name ?: "In pausa") },
                     supportingContent = { Text(periodLabel(pause.start, pause.end)) },
                     leadingContent = { Icon(Icons.Rounded.NotificationsPaused, contentDescription = null) },
-                    trailingContent = {
-                        IconButton(onClick = { onRemovePause(pause) }) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Togli la pausa")
-                        }
-                    },
                     colors = listColors,
-                    modifier = Modifier.padding(horizontal = 8.dp),
+                    // Si corregge o si elimina dal dettaglio: niente pulsanti sulla riga, dove passa il dito per scorrere
+                    modifier = Modifier.clickable { editingPause = pause }.padding(horizontal = 8.dp),
                 )
             }
             ListItem(
@@ -303,6 +298,21 @@ fun SettingsSheet(
             initial = year?.let { it.first to it.last },
             onConfirm = { first, last, _ -> onSchoolYearChange(first, last); showSchoolYear = false },
             onDismiss = { showSchoolYear = false },
+            onDelete = if (year != null) ({ onSchoolYearChange(null, null); showSchoolYear = false }) else null,
+        )
+    }
+    editingPause?.let { pause ->
+        PeriodDialog(
+            title = "Modifica pausa",
+            confirmLabel = "Salva",
+            withName = true,
+            // Una pausa già iniziata resta modificabile anche nei giorni passati
+            onlyFrom = minOf(today, pause.start),
+            initial = pause.start to pause.end,
+            initialName = pause.name,
+            onConfirm = { from, to, name -> onEditPause(pause, from, to, name); editingPause = null },
+            onDismiss = { editingPause = null },
+            onDelete = { onRemovePause(pause); editingPause = null },
         )
     }
 }

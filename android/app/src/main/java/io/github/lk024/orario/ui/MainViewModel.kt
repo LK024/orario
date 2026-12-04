@@ -156,6 +156,9 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun removePause(pause: Pause) = updatePauses { it.copy(pauses = it.pauses - pause) }
 
+    fun editPause(old: Pause, start: LocalDate, end: LocalDate, name: String?) =
+        updatePauses { it.copy(pauses = (it.pauses - old + Pause.of(start, end, name)).sortedBy(Pause::from)) }
+
     fun setSchoolYear(first: LocalDate?, last: LocalDate?) =
         updatePauses { it.copy(schoolYear = if (first != null && last != null) SchoolYear.of(first, last) else null) }
 

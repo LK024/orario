@@ -286,6 +286,7 @@ fun MainScreen(viewModel: MainViewModel, settings: Settings) {
             },
             onAddPause = viewModel::addPause,
             onRemovePause = viewModel::removePause,
+            onEditPause = viewModel::editPause,
             onSchoolYearChange = viewModel::setSchoolYear,
             liveUpdatesAllowed = liveUpdatesAllowed,
             onLiveDayChange = { enabled ->

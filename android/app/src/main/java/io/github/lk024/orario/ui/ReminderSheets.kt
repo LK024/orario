@@ -123,7 +123,9 @@ fun ReminderToggle(
 
 /**
  * Calendario per scegliere un periodo: una pausa (con un nome facoltativo, es. "Natale") oppure,
- * senza nome, le date di inizio e fine delle lezioni.
+ * senza nome, le date di inizio e fine delle lezioni. Con [onDelete] serve a correggere o togliere
+ * un periodo già salvato: l'eliminazione sta qui dentro, non sulle righe dell'elenco, così scorrendo
+ * le impostazioni non si cancella niente per sbaglio.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -135,6 +137,8 @@ fun PeriodDialog(
     onDismiss: () -> Unit,
     onlyFrom: LocalDate? = null,
     initial: Pair<LocalDate, LocalDate>? = null,
+    initialName: String? = null,
+    onDelete: (() -> Unit)? = null,
 ) {
     fun LocalDate.toMillis() = atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
     val firstMillis = onlyFrom?.toMillis()
@@ -145,7 +149,7 @@ fun PeriodDialog(
             override fun isSelectableDate(utcTimeMillis: Long) = firstMillis == null || utcTimeMillis >= firstMillis
         },
     )
-    var name by rememberSaveable { mutableStateOf("") }
+    var name by rememberSaveable { mutableStateOf(initialName.orEmpty()) }
     fun Long.toDate() = Instant.ofEpochMilli(this).atZone(ZoneOffset.UTC).toLocalDate()
 
     DatePickerDialog(
@@ -159,23 +163,34 @@ fun PeriodDialog(
                 },
             ) { Text(confirmLabel) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Annulla") } },
+        dismissButton = {
+            Row {
+                if (onDelete != null) {
+                    TextButton(onClick = onDelete) { Text("Elimina", color = MaterialTheme.colorScheme.error) }
+                }
+                TextButton(onClick = onDismiss) { Text("Annulla") }
+            }
+        },
     ) {
-        if (withName) {
-            OutlinedTextField(
-                value = name,
-                onValueChange = { name = it },
-                label = { Text("Nome (facoltativo)") },
-                placeholder = { Text("Es. Natale") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
+        // Il contenuto del dialogo finisce in un Box: senza una colonna nostra il campo del nome
+        // restava sotto l'intestazione del calendario, invisibile
+        Column {
+            if (withName) {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text("Nome (facoltativo)") },
+                    placeholder = { Text("Es. Natale") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 16.dp),
+                )
+            }
+            DateRangePicker(
+                state = state,
+                title = { Text(title, Modifier.padding(start = 24.dp, top = 16.dp)) },
+                showModeToggle = false,
+                modifier = Modifier.weight(1f),
             )
         }
-        DateRangePicker(
-            state = state,
-            title = { Text(title, Modifier.padding(start = 24.dp, top = 16.dp)) },
-            showModeToggle = false,
-            modifier = Modifier.weight(1f),
-        )
     }
 }
