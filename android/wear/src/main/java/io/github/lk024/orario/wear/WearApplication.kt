@@ -33,9 +33,9 @@ class WearApplication : Application() {
 
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     val scheduleRepository by lazy { ScheduleRepository(filesDir, BuildConfig.SHEET_CSV_URL) }
-    val overridesRepository by lazy {
-        OverridesRepository(filesDir, SubstitutionsApi(BuildConfig.SYNC_URL, BuildConfig.SYNC_TOKEN))
-    }
+    private val substitutionsApi by lazy { SubstitutionsApi(BuildConfig.SYNC_URL, BuildConfig.SYNC_TOKEN) }
+    val overridesRepository by lazy { OverridesRepository(filesDir, substitutionsApi) }
+    val pauseRepository by lazy { PauseRepository(this, substitutionsApi) }
     private val refreshMutex = Mutex()
 
     override fun onCreate() {
@@ -58,7 +58,8 @@ class WearApplication : Application() {
         if (last != null && System.currentTimeMillis() - last < maxAgeMinutes * 60_000) return false
         val schedule = scheduleRepository.sync()
         val substitutions = overridesRepository.sync()
-        val changed = schedule == SyncResult.Updated || substitutions == SyncResult.Updated
+        val pause = pauseRepository.sync()
+        val changed = listOf(schedule, substitutions, pause).any { it == SyncResult.Updated }
         if (changed) updateSurfaces()
         changed
     }

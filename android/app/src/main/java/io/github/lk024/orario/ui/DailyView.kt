@@ -30,6 +30,7 @@ import androidx.compose.material.icons.outlined.MeetingRoom
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.rounded.EventBusy
 import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.NotificationsPaused
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -50,6 +51,7 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -90,6 +92,7 @@ fun DailyView(
     weekOffset: Int,
     onWeekOffsetChange: (Int) -> Unit,
     now: LocalDateTime,
+    isPaused: (LocalDate) -> Boolean,
     pagerState: PagerState,
     contentPadding: PaddingValues,
     refreshing: Boolean,
@@ -111,7 +114,7 @@ fun DailyView(
                         onClick = { scope.launch { pagerState.animateScrollToPage(index) } },
                         modifier = Modifier.height(64.dp),
                     ) {
-                        DayTabLabel(day.name.take(3), date.dayOfMonth, isToday = date == today)
+                        DayTabLabel(day.name.take(3), date.dayOfMonth, isToday = date == today, paused = isPaused(date))
                     }
                 }
             }
@@ -120,9 +123,11 @@ fun DailyView(
         HorizontalDivider()
         PullToRefreshBox(isRefreshing = refreshing, onRefresh = onRefresh, modifier = Modifier.weight(1f)) {
             HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize(), beyondViewportPageCount = 1) { page ->
+                val date = days[page].dateIn(weekStart, page)
                 DayPage(
                     day = days[page],
-                    date = days[page].dateIn(weekStart, page),
+                    date = date,
+                    paused = isPaused(date),
                     overrides = overrides,
                     manualReminders = manualReminders,
                     now = now,
@@ -135,8 +140,8 @@ fun DailyView(
 }
 
 @Composable
-private fun DayTabLabel(name: String, dayOfMonth: Int, isToday: Boolean) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+private fun DayTabLabel(name: String, dayOfMonth: Int, isToday: Boolean, paused: Boolean) {
+    Column(Modifier.alpha(if (paused) PausedAlpha else 1f), horizontalAlignment = Alignment.CenterHorizontally) {
         Text(name.replaceFirstChar(Char::uppercase), style = MaterialTheme.typography.labelMedium)
         Box(
             modifier = Modifier
@@ -158,6 +163,7 @@ private fun DayTabLabel(name: String, dayOfMonth: Int, isToday: Boolean) {
 private fun DayPage(
     day: Day,
     date: LocalDate,
+    paused: Boolean,
     overrides: Map<OverrideKey, Override>,
     manualReminders: List<ManualReminder>,
     now: LocalDateTime,
@@ -176,6 +182,9 @@ private fun DayPage(
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         item(key = "header") { DayHeader(day, date, isToday, slots) }
+        if (paused) item(key = "paused") { PausedBanner() }
+        // In pausa l'orario resta leggibile ma attenuato, come una giornata senza impegni
+        val slotAlpha = if (paused) PausedAlpha else 1f
         items(slots, key = { it.key }) { slot ->
             val active = isToday && minute in slot
             when (slot) {
@@ -190,6 +199,7 @@ private fun DayPage(
                         override = override,
                         original = original,
                         hasReminder = reminder != null && slot.lesson != null,
+                        modifier = Modifier.alpha(slotAlpha),
                         onLongPress = { bounds ->
                             onLessonLongPress(
                                 LessonMenuTarget(date, day.name, slot, original, override, reminder, active, minute, bounds)
@@ -197,8 +207,27 @@ private fun DayPage(
                         },
                     )
                 }
-                is BreakSlot -> BreakRow(slot, active)
+                is BreakSlot -> Box(Modifier.alpha(slotAlpha)) { BreakRow(slot, active) }
             }
+        }
+    }
+}
+
+/** Trasparenza di ore e giorni in pausa, su tutte le viste. */
+const val PausedAlpha = 0.38f
+
+/** In cima a un giorno in pausa, sopra l'orario attenuato. */
+@Composable
+private fun PausedBanner() {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.secondaryContainer,
+        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+    ) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.NotificationsPaused, contentDescription = null, modifier = Modifier.size(20.dp))
+            Spacer(Modifier.width(12.dp))
+            Text("In pausa", style = MaterialTheme.typography.bodyMedium)
         }
     }
 }

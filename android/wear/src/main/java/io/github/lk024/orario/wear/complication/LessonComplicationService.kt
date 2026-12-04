@@ -39,16 +39,17 @@ class LessonComplicationService : SuspendingTimelineComplicationDataSourceServic
         app.load()
         val schedule = app.scheduleRepository.schedule.value ?: return null
         val overrides = app.overridesRepository.overrides.value
+        val pause = app.pauseRepository.pause.value
         val now = LocalDateTime.now().truncatedTo(ChronoUnit.MINUTES)
 
         // Un valore già pronto per ogni cambio d'ora di oggi; dopo l'ultima, il prossimo giorno
-        val moments = listOf(now) + schedule.changesToday(now, overrides)
+        val moments = listOf(now) + schedule.changesToday(now, overrides, pause)
         val entries = moments.zipWithNext().mapNotNull { (start, end) ->
-            data(request.complicationType, schedule.statusAt(start, overrides))?.let {
+            data(request.complicationType, schedule.statusAt(start, overrides, pause))?.let {
                 TimelineEntry(TimeInterval(start.instant(), end.instant()), it)
             }
         }
-        val after = data(request.complicationType, schedule.statusAt(moments.last(), overrides)) ?: return null
+        val after = data(request.complicationType, schedule.statusAt(moments.last(), overrides, pause)) ?: return null
         return ComplicationDataTimeline(after, entries)
     }
 

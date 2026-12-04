@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -62,8 +63,12 @@ import io.github.lk024.orario.data.formatMinutes
 import io.github.lk024.orario.data.timeline
 import io.github.lk024.orario.data.todayIndex
 import kotlinx.coroutines.delay
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.time.temporal.ChronoUnit
+
+/** Trasparenza delle ore nei giorni in pausa. */
+private const val PAUSED_ALPHA = 0.38f
 
 @Composable
 fun OrarioWearTheme(content: @Composable () -> Unit) {
@@ -73,7 +78,7 @@ fun OrarioWearTheme(content: @Composable () -> Unit) {
 }
 
 @Composable
-fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>) {
+fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>, pause: ClosedRange<LocalDate>?) {
     val now by rememberNow()
     val today = now.toLocalDate()
     val days = schedule?.days.orEmpty()
@@ -109,6 +114,7 @@ fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>) {
                         title = date.fullLabel(),
                         slots = remember(days[page], date, overrides) { days[page].forDate(date, overrides).timeline() },
                         isToday = date == today,
+                        paused = pause?.contains(date) == true,
                         minute = now.hour * 60 + now.minute,
                         changedHours = overrides.filterKeys { it.date == date }.keys.map { it.hour }.toSet(),
                     )
@@ -119,7 +125,7 @@ fun WearApp(schedule: Schedule?, overrides: Map<OverrideKey, Override>) {
 }
 
 @Composable
-private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, minute: Int, changedHours: Set<Int>) {
+private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, paused: Boolean, minute: Int, changedHours: Set<Int>) {
     val listState = rememberTransformingLazyColumnState()
     // Oggi si apre già sull'ora in corso (o sulla prossima)
     LaunchedEffect(isToday) {
@@ -131,11 +137,25 @@ private fun DayPage(title: String, slots: List<Slot>, isToday: Boolean, minute: 
     ScreenScaffold(scrollState = listState) { contentPadding ->
         TransformingLazyColumn(state = listState, contentPadding = contentPadding) {
             item { ListHeader { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) } }
+            if (paused) {
+                item {
+                    Text(
+                        "In pausa",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.tertiary,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 4.dp),
+                    )
+                }
+            }
             items(slots) { slot ->
                 val active = isToday && minute in slot
-                when (slot) {
-                    is LessonSlot -> LessonItem(slot, active, slot.hour in changedHours, minute)
-                    is BreakSlot -> PauseItem(slot, active)
+                // In pausa l'orario resta leggibile ma attenuato, come sul telefono
+                Box(Modifier.alpha(if (paused) PAUSED_ALPHA else 1f)) {
+                    when (slot) {
+                        is LessonSlot -> LessonItem(slot, active, slot.hour in changedHours, minute)
+                        is BreakSlot -> PauseItem(slot, active)
+                    }
                 }
             }
         }

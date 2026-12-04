@@ -285,6 +285,9 @@ final class AppModel {
     /// La pausa in corso o in arrivo (una già finita non conta più).
     var currentPause: PausePeriod? { pause.flatMap { $0.to >= today ? $0 : nil } }
 
+    /// Se `date` cade nella pausa: la griglia attenua quel giorno.
+    func isPaused(_ date: LocalDate) -> Bool { pause?.contains(date) ?? false }
+
     /// Imposta (o toglie, con nil) la pausa qui e la manda al foglio, da cui la prende il telefono.
     func setPause(_ pause: PausePeriod?) {
         self.pause = pause

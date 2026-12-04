@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -59,6 +60,7 @@ fun WeeklyView(
     weekOffset: Int,
     onWeekOffsetChange: (Int) -> Unit,
     now: LocalDateTime,
+    isPaused: (LocalDate) -> Boolean,
     contentPadding: PaddingValues,
     refreshing: Boolean,
     onRefresh: () -> Unit,
@@ -72,6 +74,7 @@ fun WeeklyView(
             manualReminders = manualReminders,
             weekStart = weekStart.plusWeeks((weekOffsetOf(page) - weekOffset).toLong()),
             now = now,
+            isPaused = isPaused,
             contentPadding = contentPadding,
             refreshing = refreshing,
             onRefresh = onRefresh,
@@ -87,6 +90,7 @@ private fun WeekGrid(
     manualReminders: List<ManualReminder>,
     weekStart: LocalDate,
     now: LocalDateTime,
+    isPaused: (LocalDate) -> Boolean,
     contentPadding: PaddingValues,
     refreshing: Boolean,
     onRefresh: () -> Unit,
@@ -117,7 +121,8 @@ private fun WeekGrid(
                 Box(Modifier.width(HourLabelWidth))
                 days.forEachIndexed { index, day ->
                     val isToday = day.dateIn(weekStart, index) == today
-                    Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val alpha = if (isPaused(day.dateIn(weekStart, index))) PausedAlpha else 1f
+                    Column(Modifier.weight(1f).alpha(alpha), horizontalAlignment = Alignment.CenterHorizontally) {
                         Text(
                             day.name.take(3).replaceFirstChar(Char::uppercase),
                             style = MaterialTheme.typography.labelLarge,
@@ -142,7 +147,9 @@ private fun WeekGrid(
                         )
                     }
                     effective.forEachIndexed { index, day ->
-                        Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 2.dp)) {
+                        // Colonna attenuata nei giorni in pausa
+                        val alpha = if (isPaused(day.dateIn(weekStart, index))) PausedAlpha else 1f
+                        Box(Modifier.weight(1f).fillMaxHeight().padding(horizontal = 2.dp).alpha(alpha)) {
                             if (hour < day.config.totalHours) {
                                 val date = day.dateIn(weekStart, index)
                                 val slot = lessonSlots[index].getOrNull(hour)

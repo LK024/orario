@@ -172,9 +172,11 @@ struct WeekGridView: View {
                 }
                 ForEach(model.days.indices, id: \.self) { index in
                     GridRow {
+                        // Nei giorni in pausa l'orario resta leggibile ma attenuato, come sul telefono
+                        let opacity = model.isPaused(model.date(ofDayAt: index)) ? 0.38 : 1
                         dayLabel(at: index).frame(width: dayLabelWidth, height: rowHeight)
                         ForEach(columns, id: \.self) { column in
-                            cell(dayIndex: index, column: column).frame(height: rowHeight)
+                            cell(dayIndex: index, column: column).frame(height: rowHeight).opacity(opacity)
                         }
                     }
                 }
@@ -210,6 +212,11 @@ struct WeekGridView: View {
             Text(date.dayMonthText)
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            if model.isPaused(date) {
+                Label("In pausa", systemImage: "bell.slash")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

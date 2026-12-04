@@ -28,10 +28,11 @@ class MainActivity : ComponentActivity() {
         setContent {
             val schedule by app.scheduleRepository.schedule.collectAsStateWithLifecycle()
             val overrides by app.overridesRepository.overrides.collectAsStateWithLifecycle()
+            val pause by app.pauseRepository.pause.collectAsStateWithLifecycle()
             // All'apertura aggiorna in background se i dati sono vecchi: la schermata non aspetta
             LaunchedEffect(Unit) { app.refresh() }
             OrarioWearTheme {
-                WearApp(schedule = schedule, overrides = overrides)
+                WearApp(schedule = schedule, overrides = overrides, pause = pause)
             }
         }
     }
