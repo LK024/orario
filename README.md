@@ -161,6 +161,10 @@ schermata Home come una app (PWA).
    `Durata intervallo` (minuti) e `Intervallo dopo ora` (es. `3`). Si riconoscono dal nome, quindi l'ordine non conta;
    se mancano si usano 8:20, 20 minuti e la 3ª ora. Valgono anche per le app native.
 
+## 📄 Licenza
+
+Distribuito con licenza [MIT](LICENSE): puoi usare, modificare e ridistribuire il codice, mantenendo la nota di copyright. I file con una propria intestazione di licenza (per esempio quelli di Gradle) mantengono la loro.
+
 ---
 
 # Orario 📅 (English)
@@ -214,3 +218,7 @@ Don't want to install anything? The timetable also works in the browser on deskt
 the Home screen as a PWA: `index.html` for desktop (*Windows 11 Fluent* or *macOS* style) and `android.html` for
 phones (*Material You*), with dynamic theming, live highlighting and offline support. To set it up, publish the
 sheet as CSV (*File → Share → Publish to web*) and put the link in the `SHEET_URL` constant of both files.
+
+## 📄 License
+
+Released under the [MIT License](LICENSE): you can use, modify and redistribute the code, as long as you keep the copyright notice. Files with their own license header (such as the Gradle ones) keep it.
