@@ -164,3 +164,49 @@ private let tuesday = LocalDate(year: 2026, month: 11, day: 24)
     // 8:00 + ore, intervallo di 15 minuti dopo la 3ª e pranzo di 40 dopo la 6ª: si finisce alle 15:45
     #expect(friday.timeline().last?.end == 15 * 60 + 45)
 }
+
+// MARK: - Live Activity
+
+@Test func liveStateShowsCurrentLessonThenTheNextOne() throws {
+    let schedule = try ScheduleParser.parse(sheetCSV)
+    func state(_ minute: Int) -> LiveState? { schedule.liveState(on: tuesday, at: minute, overrides: [:], pauses: PauseCalendar()) }
+
+    let first = try #require(state(8 * 60 + 20))
+    #expect(first.inClass)
+    #expect(first.lesson.title == "3D")
+    #expect(first.untilMinute == 9 * 60 + 20)
+    #expect(first.until.timeIntervalSince(first.from) == 60 * 60)
+    #expect(first.later.allSatisfy { $0.start >= first.untilMinute })
+
+    // Prima che inizi la giornata si aspetta la prima lezione
+    let early = try #require(state(8 * 60))
+    #expect(!early.inClass)
+    #expect(early.lesson.title == "3D")
+    #expect(early.untilMinute == 8 * 60 + 20)
+
+    // L'ultima non ha niente dopo, e a fine giornata non resta nulla
+    #expect(state(14 * 60 + 9)?.later == [])
+    #expect(state(14 * 60 + 10) == nil)
+}
+
+@Test func liveStateWaitsThroughFreeHours() throws {
+    let schedule = try ScheduleParser.parse(sheetCSV)
+    let freed = Override(date: tuesday, hour: 1, lesson: nil)
+    let state = try #require(schedule.liveState(on: tuesday, at: 9 * 60 + 30, overrides: [freed.key: freed], pauses: PauseCalendar()))
+    #expect(!state.inClass)
+    // L'attesa parte dalla fine della 1ª ora, non da adesso
+    #expect(state.from == tuesday.at(minute: 9 * 60 + 20))
+    #expect(state.until == tuesday.at(minute: state.untilMinute))
+}
+
+@Test func liveDaysSkipWeekendsPausesAndFinishedDays() throws {
+    let schedule = try ScheduleParser.parse(sheetCSV)
+    let pauses = PauseCalendar(pauses: [Pause(from: tuesday.adding(days: 1), to: tuesday.adding(days: 1))])
+    func offsets(minute: Int) -> [LocalDate] {
+        schedule.liveDays(from: tuesday, minute: minute, count: 3, overrides: [:], pauses: pauses).map(\.date)
+    }
+    // Mercoledì in pausa: martedì, giovedì e venerdì
+    #expect(offsets(minute: 10 * 60) == [0, 2, 3].map { tuesday.adding(days: $0) })
+    // Finite le lezioni di oggi si salta anche il fine settimana
+    #expect(offsets(minute: 14 * 60 + 10) == [2, 3, 6].map { tuesday.adding(days: $0) })
+}

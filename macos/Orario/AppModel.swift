@@ -26,6 +26,12 @@ final class AppModel {
     private let api = SubstitutionsAPI(url: Config.syncURL, token: Config.syncToken)
     @ObservationIgnored private var nextTick: DispatchSourceTimer?
     @ObservationIgnored private var backgroundRefresh: NSBackgroundActivityScheduler?
+    @ObservationIgnored private let live = LiveLessons()
+    /// Un aggiornamento alla volta della presenza nella barra: se i dati cambiano intanto, se ne fa un altro.
+    @ObservationIgnored private var presenceTask: Task<Void, Never>?
+    @ObservationIgnored private var presenceOutdated = false
+    /// L'ultimo `isSchoolTime` applicato: se cambia bisogna ricontrollare la pausa.
+    @ObservationIgnored private var appliedSchoolTime: Bool?
 
     private struct Stored: Codable {
         var schedule: Schedule?
@@ -53,6 +59,7 @@ final class AppModel {
 
     init() {
         load()
+        live.onChange = { [weak self] in self?.updatePresence() }
         scheduleNextTick()
         startBackgroundRefresh()
         // Dopo lo stop del Mac l'ora e l'evidenziazione vanno ricalcolate subito
@@ -115,10 +122,34 @@ final class AppModel {
         nextTick = timer
     }
 
+    /// Allinea la Live Activity e, se oggi non ce n'è una, l'icona nella barra dei menu.
+    func updatePresence() {
+        presenceOutdated = true
+        guard presenceTask == nil else { return }
+        presenceTask = Task {
+            while presenceOutdated {
+                presenceOutdated = false
+                await live.sync(.init(
+                    enabled: UserDefaults.standard.object(forKey: SettingsKey.showInMenuBar) as? Bool ?? true,
+                    schedule: schedule, overrides: overrides, pauses: pauses,
+                    now: now, today: today, minute: minuteOfDay))
+                updateMenuBarIcon()
+            }
+            presenceTask = nil
+        }
+    }
+
+    /// Opzione "Mostra nella barra dei menu" cambiata: riaccenderla annulla anche un "Nascondi" di oggi.
+    func menuBarOptionChanged() {
+        live.forgetHiddenDay()
+        updatePresence()
+    }
+
     /// Passa all'app se l'icona va mostrata. Tramite le preferenze e non con un valore calcolato: la
     /// scena dell'app non si ridisegna in modo affidabile quando cambia solo il modello.
-    private func updateMenuBar() {
-        let visible = isSchoolTime
+    private func updateMenuBarIcon() {
+        appliedSchoolTime = isSchoolTime
+        let visible = isSchoolTime && !live.covers(today, now: Date())
         if UserDefaults.standard.object(forKey: SettingsKey.schoolTime) as? Bool != visible {
             UserDefaults.standard.set(visible, forKey: SettingsKey.schoolTime)
         }
@@ -127,7 +158,7 @@ final class AppModel {
     /// Dopo una modifica ai dati (orario, supplenze, pausa): ricalcola l'icona e il prossimo risveglio.
     private func scheduleNextTick() {
         updateClock()
-        updateMenuBar()
+        updatePresence()
     }
 
     /// Rilegge l'ora e riarma il timer, senza rete: subito dopo un risveglio può mancare.
@@ -144,20 +175,24 @@ final class AppModel {
     /// All'apertura e al ritorno in primo piano: l'ora in corso è giusta anche se un risveglio è saltato.
     func refreshClock() {
         updateClock()
-        // Il timer appena riarmato poteva essere quello che cambia l'icona: in quel caso lo fa qui
-        if isSchoolTime != UserDefaults.standard.bool(forKey: SettingsKey.schoolTime) { checkPauseAndUpdateMenuBar() }
+        // Con la finestra aperta si possono programmare le Live Activity dei prossimi giorni
+        updatePresence()
+        // Il timer appena riarmato poteva essere quello di inizio o fine giornata: in quel caso controlla la pausa
+        if isSchoolTime != appliedSchoolTime { checkPauseAndUpdatePresence() }
     }
 
     private func tick() {
         updateClock()
-        checkPauseAndUpdateMenuBar()
+        // A giornata iniziata la lezione cambia subito, senza aspettare la rete
+        if appliedSchoolTime == true { updatePresence() }
+        checkPauseAndUpdatePresence()
     }
 
     /// Come sul telefono: prima di mostrare o togliere l'icona controlla se la pausa è cambiata altrove.
-    private func checkPauseAndUpdateMenuBar() {
+    private func checkPauseAndUpdatePresence() {
         Task {
             await syncPauses()
-            updateMenuBar()
+            updatePresence()
         }
     }
 

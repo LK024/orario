@@ -53,17 +53,33 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 ## 💻 macOS
 
 <img src="docs/screenshots/mac-settimana.png" alt="macOS: la settimana in una griglia" width="100%">
-<p align="center">
-  <img src="docs/screenshots/mac-barra-dei-menu.png" alt="macOS: la giornata nella barra dei menu" width="45%">
-</p>
 
 - **Settimana in una griglia:** giorni in righe e ore in colonne, con intervallo e pranzo. Ora in corso evidenziata.
 - **Scorri le settimane come in Calendario:** pulsanti ‹ *Oggi* › oppure ⌘←, ⌘→ e ⌘T.
 - **Supplenze:** clic destro su un'ora per segnare una supplenza, liberarla solo quel giorno o ripristinarla.
-- **Barra dei menu:** la lezione in corso o la prossima; cliccando si apre la giornata, compresenze incluse.
-  Come il Live Update, l'icona c'è solo dalla prima all'ultima lezione e non compare nei giorni in pausa.
 - **Pausa:** si imposta anche dalle Impostazioni del Mac e arriva al telefono.
 - **Leggera:** si sveglia solo ai cambi d'ora e si aggiorna all'apertura e ogni 6 ore.
+
+### Live Activity
+
+Da macOS 27.3 la lezione in corso sta nella barra dei menu, o nella Dynamic Island sui Mac che ce l'hanno: classe e
+minuti che mancano alla fine. Cliccando si apre il riquadro con aula, avanzamento dell'ora e resto della giornata.
+
+<table>
+  <tr>
+    <td align="center" width="33%"><img src="docs/screenshots/mac-live-activity.png" alt="macOS: Live Activity nella barra dei menu"><br><sub>Nella barra dei menu</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/mac-live-activity-aperta.png" alt="macOS: Live Activity aperta"><br><sub>Il riquadro che si apre al clic</sub></td>
+    <td align="center" width="33%"><img src="docs/screenshots/mac-barra-dei-menu.png" alt="macOS: la giornata dall'icona nella barra dei menu"><br><sub>L'icona, quando la Live Activity non c'è</sub></td>
+  </tr>
+</table>
+
+- **Compare da sola:** come il Live Update su Android, c'è solo dalla prima all'ultima lezione e mai nei giorni in pausa.
+  Nelle ore libere e all'intervallo mostra la prossima lezione (*3E alle 12:30*).
+- **Si programma aprendo la finestra**, per i prossimi 5 giorni di scuola. Poi basta che l'app resti aperta, anche senza
+  finestra, per cambiare classe a ogni ora.
+- **Icona di riserva:** su macOS 26, o se per oggi non c'è una Live Activity, resta l'icona nella barra dei menu. Cliccando
+  si apre la giornata, compresenze incluse.
+- **Si spegne** da *Impostazioni → Mostra nella barra dei menu*.
 
 ## ☁️ Come funziona
 
@@ -175,7 +191,8 @@ Don't want to install anything? There's also a [web version](#-theres-a-web-vers
 - **Weekly grid** with breaks and lunch, current hour highlighted.
 - **Browse weeks like Calendar**: ‹ *Today* › buttons or ⌘←, ⌘→, ⌘T.
 - **Substitutions** from the right-click menu.
-- **Menu bar** with the current or next lesson and the day's list, co-teachers included. The icon is there only from the first to the last lesson, and not on paused days.
+- **Live Activity** (macOS 27.3+) in the menu bar or the Dynamic Island: current lesson, minutes left and, with a click, the rest of the day. It is there only from the first to the last lesson, and not on paused days.
+- **Menu bar icon** with the day's list, co-teachers included, on macOS 26 or when there is no Live Activity for today.
 - **Pause** can be set from the Mac too.
 
 ## ☁️ How it works
