@@ -21,9 +21,12 @@ struct LessonLiveActivity: Widget {
             } compactLeading: {
                 HStack(spacing: 4) {
                     Image(systemName: "studentdesk")
+                    // fixedSize: lo spazio dato dal sistema è arrotondato e può mancare una frazione di punto,
+                    // che bastava a far diventare "5E" tre puntini
                     Text(context.state.lesson.title)
                         .fontWeight(.semibold)
                         .lineLimit(1)
+                        .fixedSize()
                 }
             } compactTrailing: {
                 CompactTime(state: context.state, isStale: context.isStale)
@@ -56,6 +59,8 @@ private struct CompactTime: View {
         } else {
             Text("alle \(formatMinutes(state.untilMinute))")
                 .monospacedDigit()
+                .lineLimit(1)
+                .fixedSize()
         }
     }
 }
