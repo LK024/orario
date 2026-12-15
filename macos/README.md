@@ -4,18 +4,31 @@ App nativa SwiftUI (macOS 26+) che legge lo stesso foglio Google della PWA e del
 
 - **Griglia settimanale** come la pagina desktop della PWA: orari agli angoli, intervallo e pranzo,
   lezione in corso evidenziata col colore d'accento di sistema, tema chiaro e scuro automatici.
-- **Barra dei menu**: la lezione in corso o la prossima di oggi; cliccando si apre la giornata
-  (o il prossimo giorno di scuola). L'app resta attiva anche chiudendo la finestra.
+- **Live Activity** (macOS 27.3+): la lezione in corso nella barra dei menu o nella Dynamic Island, dalla prima
+  all'ultima lezione. L'app resta attiva anche chiudendo la finestra, per cambiare classe a ogni ora.
+- **Icona nella barra dei menu**: la riserva, su macOS 26 o quando per oggi non c'è una Live Activity.
 - **Supplenze**: clic destro su un'ora → segna supplenza, libera solo quel giorno, ripristina.
   Sono sincronizzate con la scheda "Supplenze" del foglio (vedi [apps-script](../apps-script/README.md)).
-- Si apre subito con i dati salvati e si aggiorna in background: all'avvio, ogni 15 minuti e
-  al risveglio del Mac. ⌘R aggiorna a mano.
+- Si apre subito con i dati salvati e si aggiorna in background: all'apertura, al risveglio del Mac
+  e ogni 6 ore. ⌘R aggiorna a mano.
 
 ## Struttura
 
 - `OrarioCore/`: pacchetto Swift con modello, lettura del CSV, orari, supplenze e client dello
   script, con i test (`swift test`). Stessa logica dell'app Android.
-- `Orario/`: l'app SwiftUI.
+- `Orario/`: l'app SwiftUI. `LiveLessons.swift` programma e aggiorna le Live Activity.
+- `OrarioLive/`: l'estensione che disegna la Live Activity.
+- `Shared/`: il tipo della Live Activity, usato da app ed estensione.
+
+## Live Activity
+
+Il sistema accetta una nuova Live Activity solo se l'app ha la finestra aperta, altrimenti risponde
+"Target is not foreground". Per questo, quando la finestra c'è, Orario programma i prossimi 5 giorni di scuola
+(il massimo per app); da lì in poi aggiornarle e toglierle funziona anche in background.
+
+- Partono all'ora della prima lezione anche con l'app chiusa, ma senza l'app non cambiano classe.
+- All'avvio il riquadro si apre da solo: l'avviso è obbligatorio per quelle programmate. Il suono è `Silenzio.caf`.
+- L'app deve stare in `/Applications` o `~/Applications`: da una cartella temporanea il sistema le rifiuta.
 
 ## Sincronizzazione supplenze
 

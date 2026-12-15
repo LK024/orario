@@ -29,11 +29,17 @@ struct SettingsView: View {
                 Form {
                     Section {
                         Toggle("Mostra nella barra dei menu", isOn: $showInMenuBar)
+                            .onChange(of: showInMenuBar) { model.menuBarOptionChanged() }
                         Text(showInMenuBar
                              ? "Dalla prima all'ultima lezione di oggi la lezione in corso resta in alto a destra. Chiudendo la finestra l'app rimane attiva."
                              : "Chiudendo la finestra l'app si chiude del tutto.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                        if showInMenuBar, #available(macOS 27.3, *) {
+                            Text("È una Live Activity: a finestra aperta si programma per i prossimi 5 giorni di scuola. Se per oggi non c'è, compare l'icona.")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Section {
                         Toggle("Apri all'accesso", isOn: $launchAtLogin)
@@ -41,7 +47,7 @@ struct SettingsView: View {
                                 try? enabled ? SMAppService.mainApp.register() : SMAppService.mainApp.unregister()
                                 launchAtLogin = SMAppService.mainApp.status == .enabled
                             }
-                        Text("Così dopo un riavvio l'icona torna da sola all'inizio della giornata.")
+                        Text("Così dopo un riavvio le lezioni tornano da sole nella barra dei menu.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -134,7 +140,7 @@ struct SettingsView: View {
                         }
                     }
                 }
-                Text("In pausa l'icona non compare, il telefono non manda promemoria né il Live Update e l'orario si vede attenuato.")
+                Text("In pausa nella barra dei menu non compare niente, il telefono non manda promemoria né il Live Update e l'orario si vede attenuato.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
