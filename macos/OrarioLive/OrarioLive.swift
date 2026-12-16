@@ -70,8 +70,15 @@ private struct DayDetail: View {
     let state: LiveState
     let isStale: Bool
 
-    /// Quante lezioni stanno sotto a quella in corso: l'altezza massima è 160 punti.
+    /// Quante righe stanno sotto alla lezione in corso: l'altezza massima è 160 punti.
     private static let maxRows = 5
+
+    /// Se la giornata non ci sta tutta, l'ultima riga dice quante ore restano e quando si finisce.
+    private var rows: ArraySlice<LiveState.Row> {
+        state.later.prefix(state.later.count > Self.maxRows ? Self.maxRows - 1 : Self.maxRows)
+    }
+
+    private var hiddenHours: Int { state.later.dropFirst(rows.count).filter { $0.kind != .recess && $0.kind != .lunch }.count }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -107,19 +114,47 @@ private struct DayDetail: View {
             }
             if !state.later.isEmpty {
                 Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 4) {
-                    ForEach(state.later.prefix(Self.maxRows), id: \.start) { row in
+                    ForEach(rows, id: \.start) { row in
+                        // In pausa o in un'ora libera l'elenco parte da quella, in evidenza; sopra c'è la prossima lezione
+                        let isCurrent = row == state.currentRow
                         GridRow {
                             Text(formatMinutes(row.start))
                                 .monospacedDigit()
-                                .foregroundStyle(.secondary)
+                                .foregroundStyle(isCurrent ? .primary : .secondary)
                                 .gridColumnAlignment(.trailing)
-                            Text(row.title).fontWeight(.semibold)
-                            Text(row.room ?? "").foregroundStyle(.secondary)
+                            if let kind = row.kind, kind != .lesson {
+                                // Su due colonne: il nome è lungo e sposterebbe le aule
+                                HStack(spacing: 4) {
+                                    if let symbol = kind.symbol { Image(systemName: symbol) }
+                                    Text(row.title)
+                                }
+                                .foregroundStyle(isCurrent ? .primary : .secondary)
+                                .gridCellColumns(2)
+                            } else {
+                                Text(row.title).fontWeight(.semibold)
+                                Text(row.room ?? "").foregroundStyle(.secondary)
+                            }
                         }
+                        .fontWeight(isCurrent ? .semibold : nil)
+                    }
+                    if hiddenHours > 0, let end = state.later.last?.end {
+                        Text("+ \(hiddenHours) \(hiddenHours == 1 ? "ora" : "ore") · fine alle \(formatMinutes(end))")
+                            .foregroundStyle(.secondary)
                     }
                 }
                 .font(.caption)
             }
+        }
+    }
+}
+
+private extension LiveState.Row.Kind {
+    /// Le stesse icone della griglia settimanale.
+    var symbol: String? {
+        switch self {
+        case .recess: "cup.and.saucer"
+        case .lunch: "fork.knife"
+        case .lesson, .free: nil
         }
     }
 }

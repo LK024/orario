@@ -210,3 +210,46 @@ private let tuesday = LocalDate(year: 2026, month: 11, day: 24)
     // Finite le lezioni di oggi si salta anche il fine settimana
     #expect(offsets(minute: 14 * 60 + 10) == [2, 3, 6].map { tuesday.adding(days: $0) })
 }
+
+@Test func liveStateListsBreaksAndFreeHoursInOrder() throws {
+    let schedule = try ScheduleParser.parse(sheetCSV)
+    func state(_ offset: Int, _ hour: Int, _ minute: Int) throws -> LiveState {
+        try #require(schedule.liveState(on: tuesday.adding(days: offset), at: hour * 60 + minute, overrides: [:], pauses: PauseCalendar()))
+    }
+
+    // Mercoledì in 5E: l'elenco parte da quello che viene dopo
+    let wednesday = try state(1, 11, 0)
+    #expect(wednesday.later.map(\.title) == ["Intervallo", "1E", "3E", "3D"])
+    #expect(wednesday.later[0] == .init(start: 11 * 60 + 20, end: 11 * 60 + 40, title: "Intervallo", room: nil, kind: .recess))
+    #expect(wednesday.currentRow == nil)
+
+    // Durante l'intervallo, come su Android: in alto la prossima lezione, l'elenco parte dalla pausa in corso
+    let recess = try state(1, 11, 30)
+    #expect(recess.lesson.title == "1E")
+    #expect(recess.currentRow?.kind == .recess)
+    #expect(recess.later.map(\.title) == ["Intervallo", "1E", "3E", "3D"])
+
+    // Venerdì: pranzo e 8ª ora libera; le prime quattro ore libere no
+    #expect(try state(3, 12, 30).later.map(\.title) == ["3D", "Pranzo", "5E", "Libera", "1E"])
+    let lunch = try state(3, 14, 0)
+    #expect(lunch.lesson.title == "5E")
+    #expect(lunch.currentRow?.kind == .lunch)
+    #expect(lunch.later.map(\.title) == ["Pranzo", "5E", "Libera", "1E"])
+
+    // Martedì la 3ª e la 4ª sono libere, con l'intervallo in mezzo: le righe passate spariscono una alla volta
+    #expect(try state(0, 10, 30).later.map(\.title) == ["Libera", "Intervallo", "Libera", "3E", "5E"])
+    #expect(try state(0, 11, 30).later.map(\.title) == ["Intervallo", "Libera", "3E", "5E"])
+    #expect(try state(0, 11, 50).later.map(\.title) == ["Libera", "3E", "5E"])
+    #expect(try state(0, 11, 50).currentRow?.start == 11 * 60 + 40)
+
+    // Prima della prima lezione non c'è niente in corso
+    #expect(try state(3, 11, 30).currentRow == nil)
+}
+
+/// Le Live Activity già programmate da una versione precedente devono restare leggibili, o non si potrebbero più aggiornare.
+@Test func liveStateReadsTheOldFormat() throws {
+    let old = #"{"inClass":false,"lesson":{"title":"5E"},"from":0,"until":3600,"untilMinute":680,"later":[{"start":700,"title":"1E","room":"Lab 2"}]}"#
+    let state = try JSONDecoder().decode(LiveState.self, from: Data(old.utf8))
+    #expect(state.later == [.init(start: 700, end: nil, title: "1E", room: "Lab 2", kind: nil)])
+    #expect(state.currentRow == nil)
+}

@@ -4,10 +4,17 @@ import Foundation
 /// un'ora libera o all'intervallo, la prossima.
 public struct LiveState: Codable, Hashable, Sendable {
     public struct Row: Codable, Hashable, Sendable {
-        /// Inizio in minuti dalla mezzanotte.
+        public enum Kind: String, Codable, Sendable {
+            case lesson, free, recess, lunch
+        }
+
+        /// Inizio e fine in minuti dalla mezzanotte.
         public let start: Int
+        // `end` e `kind` sono opzionali per leggere anche le Live Activity programmate dalle versioni precedenti
+        public let end: Int?
         public let title: String
         public let room: String?
+        public let kind: Kind?
     }
 
     /// Vero durante la lezione; falso se `lesson` deve ancora iniziare.
@@ -18,8 +25,28 @@ public struct LiveState: Codable, Hashable, Sendable {
     public let until: Date
     /// `until` in minuti dalla mezzanotte.
     public let untilMinute: Int
-    /// Le lezioni dopo `lesson`.
+    /// Il resto della giornata in ordine, fino all'ultima lezione. Durante una lezione parte da quello che viene
+    /// dopo; in un'ora libera o in pausa parte da quella, quindi comprende anche `lesson`.
     public let later: [Row]
+
+    /// L'ora libera o la pausa in corso: la prima riga, se non si sta facendo lezione.
+    public var currentRow: Row? {
+        guard !inClass, let first = later.first, let kind = first.kind, kind != .lesson else { return nil }
+        return first
+    }
+}
+
+extension LiveState.Row {
+    init(_ slot: Slot) {
+        switch slot.kind {
+        case .lesson(_, let lesson?):
+            self.init(start: slot.start, end: slot.end, title: lesson.title, room: lesson.room, kind: .lesson)
+        case .lesson(_, nil):
+            self.init(start: slot.start, end: slot.end, title: "Libera", room: nil, kind: .free)
+        case .pause(let kind):
+            self.init(start: slot.start, end: slot.end, title: kind.label, room: nil, kind: kind == .recess ? .recess : .lunch)
+        }
+    }
 }
 
 extension LocalDate {
@@ -39,13 +66,18 @@ extension Schedule {
         let inClass = current.start <= minute
         let from = inClass ? current.start : (index > 0 ? lessons[index - 1].end : minute)
         let until = inClass ? current.end : current.start
+        // Le ore libere prima della prima lezione e dopo l'ultima non contano
+        let span = lessons[0].start..<lessons[lessons.count - 1].end
+        let rows = day.timeline().filter { slot in
+            slot.start >= span.lowerBound && slot.end <= span.upperBound && (inClass ? slot.start >= current.end : slot.end > minute)
+        }
         return LiveState(
             inClass: inClass,
             lesson: current.lesson,
             from: date.at(minute: from),
             until: date.at(minute: until),
             untilMinute: until,
-            later: lessons[(index + 1)...].map { .init(start: $0.start, title: $0.lesson.title, room: $0.lesson.room) }
+            later: rows.map(LiveState.Row.init)
         )
     }
 
