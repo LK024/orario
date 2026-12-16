@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import WidgetKit
 
 @main
 struct OrarioApp: App {
@@ -8,8 +9,11 @@ struct OrarioApp: App {
     @AppStorage(SettingsKey.showInMenuBar) private var showInMenuBar = true
     // Lo scrive il modello a ogni cambio d'ora o di pausa: una preferenza fa ridisegnare la scena di sicuro
     @AppStorage(SettingsKey.schoolTime) private var schoolTime = false
+    @Environment(\.openWindow) private var openWindow
 
     var body: some Scene {
+        let _ = appDelegate.openMainWindow = { [openWindow] in openWindow(id: "main") }
+
         Window("Orario", id: "main") {
             WeekGridView()
                 .environment(model)
@@ -37,6 +41,18 @@ struct OrarioApp: App {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
+    /// Apre la finestra anche se è stata chiusa: lo può fare solo SwiftUI, quindi lo fornisce la scena.
+    var openMainWindow: () -> Void = {}
+
+    /// Clic sul riquadro della Live Activity: il sistema porta l'app in primo piano ma non riapre la finestra.
+    func application(_ application: NSApplication, continue userActivity: NSUserActivity,
+                     restorationHandler: @escaping ([any NSUserActivityRestoring]) -> Void) -> Bool {
+        guard userActivity.activityType == NSUserActivityTypeLiveActivity else { return false }
+        openMainWindow()
+        NSApp.activate()
+        return true
+    }
+
     /// Con l'opzione della barra dei menu attiva l'app resta aperta anche senza finestre, pronta a mostrare
     /// l'icona all'inizio della giornata; senza, chiudere la finestra chiude l'app.
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
