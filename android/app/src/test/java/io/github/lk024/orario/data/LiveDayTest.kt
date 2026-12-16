@@ -50,9 +50,18 @@ class LiveDayTest {
         val sub = mapOf(OverrideKey(monday, 3) to Override.of(monday, 3, Lesson("2A")))
         val lines = liveDay(schedule, sub, settings, at(10, 30))!!.lines.map { it.text }
         assertEquals(
-            listOf("10:20  5D · 2.03", "☕  11:20–11:40", "11:40  2A · supplenza", "12:30  1E"),
+            listOf("10:20  5D · 2.03", "11:20  ☕ Intervallo", "11:40  2A · supplenza", "12:30  1E"),
             lines,
         )
+    }
+
+    @Test
+    fun lunchIsListedWithItsStartAndName() {
+        // Pranzo di 35 minuti dopo la 1ª ora, niente intervallo
+        val config = DayConfig.Fallback.copy(lunchDuration = 35, lunchAfter = 1, breakDuration = 0)
+        val withLunch = Schedule(listOf(Day("Lunedì", listOf(Lesson("3B"), Lesson("5D")), config)))
+        val lines = liveDay(withLunch, emptyMap(), settings, at(8, 30))!!.lines.map { it.text }
+        assertEquals(listOf("8:20  3B", "9:20  🍴 Pranzo", "9:55  5D"), lines)
     }
 
     @Test
@@ -60,7 +69,7 @@ class LiveDayTest {
         // 5 righe restanti: la tendina ne mostra 4, quindi le ultime 2 ore finiscono nella riga di fine
         val lines = liveDay(schedule, emptyMap(), settings, at(10, 0))!!.lines
         assertEquals(
-            listOf("9:20  3B · Lab 2", "10:20  5D · 2.03", "☕  11:20–11:40", "+ 2 ore · Fine 13:20"),
+            listOf("9:20  3B · Lab 2", "10:20  5D · 2.03", "11:20  ☕ Intervallo", "+ 2 ore · Fine 13:20"),
             lines.map { it.text },
         )
         assertTrue(lines.first().current)
