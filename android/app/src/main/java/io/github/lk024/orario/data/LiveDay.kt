@@ -57,7 +57,8 @@ fun liveDay(
     val hidden = remaining.drop(shown.size).count { it is LessonSlot }
     val lines = shown.map { slot ->
         val text = when (slot) {
-            is BreakSlot -> "${if (slot.kind == BreakKind.Lunch) "🍴" else "☕"}  ${formatMinutes(slot.start)}–${formatMinutes(slot.end)}"
+            // Come sul Mac: l'orario in colonna con gli altri e l'icona dove stanno le classi
+            is BreakSlot -> "${formatMinutes(slot.start)}  ${if (slot.kind == BreakKind.Lunch) "🍴" else "☕"} ${slot.kind.label}"
             is LessonSlot -> {
                 val changed = OverrideKey(date, slot.hour) in overrides
                 val lesson = slot.lesson
