@@ -21,7 +21,7 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 
 - **Vista del giorno:** la lezione in corso è evidenziata con una barra di avanzamento e i minuti che mancano;
   aula e compresenza sono subito visibili. Si passa da un giorno all'altro con lo swipe.
-- **Recap settimanale:** tutta la settimana in una griglia; tocca una casella per aprire quel giorno.
+- **Recap settimanale:** tutta la settimana in una griglia, con intervallo e pranzo; tocca una casella per aprire quel giorno.
 - **Scorri le settimane:** uno swipe sulla riga dei giorni porta alla settimana prima o dopo, il tasto *Oggi*
   riporta a quella corrente. Comodo per vedere in anticipo le supplenze già programmate.
 - **Supplenze e ore libere:** tieni premuto su un'ora per segnare una supplenza o liberarla solo per quel giorno.
@@ -63,7 +63,8 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 ### Live Activity
 
 Da macOS 27.3 la lezione in corso sta nella barra dei menu, o nella Dynamic Island sui Mac che ce l'hanno: classe e
-minuti che mancano alla fine. Cliccando si apre il riquadro con aula, avanzamento dell'ora e resto della giornata.
+minuti che mancano alla fine. Cliccando si apre il riquadro con aula, avanzamento dell'ora e resto della giornata, pause e
+ore libere comprese; un clic sul riquadro apre l'app.
 
 <table>
   <tr>
@@ -176,7 +177,7 @@ Don't want to install anything? There's also a [web version](#-theres-a-web-vers
 ## 📱 Android
 
 - **Day view** with the current lesson highlighted, a progress bar and the minutes left; room and co-teacher at a glance.
-- **Weekly recap** grid; tap a cell to open that day.
+- **Weekly recap** grid with breaks and lunch; tap a cell to open that day.
 - **Browse weeks** by swiping the row of days; *Today* brings you back.
 - **Substitutions and free hours** for a single day (long press on an hour), with the regular lesson struck through.
 - **Live Update (Android 16+)**: the current lesson in the status bar and the day's list, from the first to the last lesson.
@@ -195,7 +196,7 @@ Don't want to install anything? There's also a [web version](#-theres-a-web-vers
 - **Weekly grid** with breaks and lunch, current hour highlighted.
 - **Browse weeks like Calendar**: ‹ *Today* › buttons or ⌘←, ⌘→, ⌘T.
 - **Substitutions** from the right-click menu.
-- **Live Activity** (macOS 27.3+) in the menu bar or the Dynamic Island: current lesson, minutes left and, with a click, the rest of the day. It is there only from the first to the last lesson, and not on paused days.
+- **Live Activity** (macOS 27.3+) in the menu bar or the Dynamic Island: current lesson, minutes left and, with a click, the rest of the day, breaks and free hours included. It is there only from the first to the last lesson, and not on paused days.
 - **Menu bar icon** with the day's list, co-teachers included, on macOS 26 or when there is no Live Activity for today.
 - **Pause** can be set from the Mac too.
 
