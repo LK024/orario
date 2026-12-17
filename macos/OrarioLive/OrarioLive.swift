@@ -73,7 +73,8 @@ private struct DayDetail: View {
     /// Quante righe stanno sotto alla lezione in corso: l'altezza massima è 160 punti.
     private static let maxRows = 5
 
-    /// Se la giornata non ci sta tutta, l'ultima riga dice quante ore restano e quando si finisce.
+    /// Se la giornata non ci sta tutta, l'ultima riga dice quante ore restano e quando si finisce. Se avanza posto,
+    /// dice comunque quando si finisce: le ore non durano tutte uguale.
     private var rows: ArraySlice<LiveState.Row> {
         state.later.prefix(state.later.count > Self.maxRows ? Self.maxRows - 1 : Self.maxRows)
     }
@@ -137,9 +138,14 @@ private struct DayDetail: View {
                         }
                         .fontWeight(isCurrent ? .semibold : nil)
                     }
-                    if hiddenHours > 0, let end = state.later.last?.end {
-                        Text("+ \(hiddenHours) \(hiddenHours == 1 ? "ora" : "ore") · fine alle \(formatMinutes(end))")
-                            .foregroundStyle(.secondary)
+                    if let end = state.later.last?.end {
+                        if hiddenHours > 0 {
+                            Text("+ \(hiddenHours) \(hiddenHours == 1 ? "ora" : "ore") · fine alle \(formatMinutes(end))")
+                                .foregroundStyle(.secondary)
+                        } else if rows.count < Self.maxRows {
+                            Text("Fine alle \(formatMinutes(end))")
+                                .foregroundStyle(.secondary)
+                        }
                     }
                 }
                 .font(.caption)

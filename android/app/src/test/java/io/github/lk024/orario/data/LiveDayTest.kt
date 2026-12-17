@@ -61,7 +61,7 @@ class LiveDayTest {
         val config = DayConfig.Fallback.copy(lunchDuration = 35, lunchAfter = 1, breakDuration = 0)
         val withLunch = Schedule(listOf(Day("Lunedì", listOf(Lesson("3B"), Lesson("5D")), config)))
         val lines = liveDay(withLunch, emptyMap(), settings, at(8, 30))!!.lines.map { it.text }
-        assertEquals(listOf("8:20  3B", "9:20  🍴 Pranzo", "9:55  5D"), lines)
+        assertEquals(listOf("8:20  3B", "9:20  🍴 Pranzo", "9:55  5D", "Fine alle 10:55"), lines)
     }
 
     @Test
@@ -76,7 +76,22 @@ class LiveDayTest {
     }
 
     @Test
+    fun shortListEndsWithTheEndOfTheDay() {
+        // 3 righe restanti: avanza posto per la fine della giornata
+        val lines = liveDay(schedule, emptyMap(), settings, at(11, 30))!!.lines.map { it.text }
+        assertEquals(listOf("11:20  ☕ Intervallo", "11:40  Libera", "12:30  1E", "Fine alle 13:20"), lines)
+    }
+
+    @Test
+    fun fullListHasNoEndLine() {
+        // Esattamente 4 righe: nessuna lezione lascia il posto alla fine della giornata
+        val lines = liveDay(schedule, emptyMap(), settings, at(10, 30))!!.lines.map { it.text }
+        assertEquals(listOf("10:20  5D · 2.03", "11:20  ☕ Intervallo", "11:40  Libera", "12:30  1E"), lines)
+    }
+
+    @Test
     fun lastHourIsListedWhenItFits() {
+        // All'ultima ora niente riga di fine: è già nel titolo
         val lines = liveDay(schedule, emptyMap(), settings, at(12, 40))!!.lines
         assertEquals(listOf("12:30  1E"), lines.map { it.text })
     }

@@ -51,7 +51,9 @@ fun liveDay(
             if (current is BreakSlot) "${current.kind.label} fino alle ${formatMinutes(current.end)}" else "Ora libera",
         )
     }
-    // Le ore passate spariscono; se il resto non ci sta, le ultime si riassumono nella riga di fine
+    // Le ore passate spariscono; se il resto non ci sta, le ultime si riassumono nella riga di fine. Se avanza
+    // una riga, la fine della giornata si scrive comunque, perché le ore non durano tutte uguale; all'ultima ora no,
+    // c'è già nel titolo. Come sul Mac
     val remaining = slots.dropWhile { it != current }
     val shown = remaining.take(if (remaining.size > MAX_LIVE_LINES) MAX_LIVE_LINES - 1 else MAX_LIVE_LINES)
     val hidden = remaining.drop(shown.size).count { it is LessonSlot }
@@ -71,7 +73,11 @@ fun liveDay(
         }
         LiveLine(text, current = slot == current)
     }
-    val end = if (hidden > 0) listOf(LiveLine(dayEndLabel(slots.last().end, hidden), current = false)) else emptyList()
+    val end = if (hidden > 0 || shown.size in 2 until MAX_LIVE_LINES) {
+        listOf(LiveLine(dayEndLabel(slots.last().end, hidden), current = false))
+    } else {
+        emptyList()
+    }
     return LiveDay(pill, title, text, lines + end)
 }
 
