@@ -27,7 +27,7 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 - **Supplenze e ore libere:** tieni premuto su un'ora per segnare una supplenza o liberarla solo per quel giorno.
   La lezione dell'orario normale resta visibile, barrata.
 - **Live Update (Android 16+):** la lezione in corso nella barra di stato, come un'attività in corso, e aprendola
-  l'elenco della giornata. Compare con la prima lezione e sparisce dopo l'ultima.
+  l'elenco della giornata, che finisce con l'ora in cui esci. Compare con la prima lezione e sparisce dopo l'ultima.
 - **Promemoria:** prima dell'inizio delle lezioni, dopo la pausa pranzo e promemoria personali sulle singole ore.
 - **Pausa:** per ferie e festività niente promemoria né Live Update; la pausa vale anche sul Mac.
 - **Tema:** chiaro, scuro o di sistema, con i colori di sistema (Material You) o un colore a scelta.
@@ -45,7 +45,7 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 </table>
 
 - **Tile:** la giornata a colpo d'occhio, con la lezione in corso in grande e le prossime sotto. Nell'ultima ora
-  prima di una lezione conta i minuti, e in fondo dice a che ora finisci (*Fine · 13:20*).
+  prima di una lezione conta i minuti, e in fondo dice a che ora finisci (*Fine alle 13:20*).
 - **App:** una pagina per giorno, con la lezione in corso e il tempo che manca alla fine.
 - **Complicazione:** la lezione in corso o la prossima direttamente sul quadrante.
 - **Live Update:** quello del telefono compare anche sull'orologio.
@@ -64,7 +64,7 @@ Non vuoi installare nulla? C'è anche una [versione web](#-cè-anche-la-versione
 
 Da macOS 27.3 la lezione in corso sta nella barra dei menu, o nella Dynamic Island sui Mac che ce l'hanno: classe e
 minuti che mancano alla fine. Cliccando si apre il riquadro con aula, avanzamento dell'ora e resto della giornata, pause e
-ore libere comprese; un clic sul riquadro apre l'app.
+ore libere comprese, e l'ora in cui esci; un clic sul riquadro apre l'app.
 
 <table>
   <tr>

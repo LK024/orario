@@ -80,7 +80,7 @@ fun formatMinutes(minutes: Int) = "%d:%02d".format(minutes / 60, minutes % 60)
 fun dayEndLabel(lastEnd: Int, hidden: Int): String {
     val end = formatMinutes(lastEnd)
     return when (hidden) {
-        0 -> "Fine · $end"
+        0 -> "Fine alle $end"
         1 -> "+ 1 ora · Fine $end"
         else -> "+ $hidden ore · Fine $end"
     }

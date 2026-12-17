@@ -111,7 +111,7 @@ class AgendaTest {
     @Test
     fun footerShowsTheEndOfTheDay() {
         val end = 14 * 60 + 10
-        assertEquals("Fine · 14:10", dayEndLabel(end, hidden = 0))
+        assertEquals("Fine alle 14:10", dayEndLabel(end, hidden = 0))
         assertEquals("+ 1 ora · Fine 14:10", dayEndLabel(end, hidden = 1))
         assertEquals("+ 2 ore · Fine 14:10", dayEndLabel(end, hidden = 2))
     }
